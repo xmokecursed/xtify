@@ -190,6 +190,12 @@ class _UpNext extends StatelessWidget {
                                 ],
                               ),
                             ),
+                            ValueListenableBuilder<String?>(
+                              valueListenable: h.autoNextId,
+                              builder: (_, autoId, _) => autoId == upcoming[i].id
+                                  ? const AutoQueueRefresh()
+                                  : const SizedBox.shrink(),
+                            ),
                           ],
                         ),
                       ),

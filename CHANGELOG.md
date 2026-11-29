@@ -2,6 +2,16 @@
 All notable changes to **Xtify** are recorded here, newest first.
 ---
 
+## 3.7.0 - 2026-11-29
+
+**Feature** - Refresh button for the auto queue
+
+- Next to the song the auto queue picked, in Up next, there is a refresh button, on the phone and in the desktop player panel. It sends that song away before it plays and picks another one, like skipping it from the auto queue. It works with Similar songs and with Same artist, and with no internet it picks another downloaded song.
+- Another song is found first and only then swapped in. When no other song can be found, the one that was waiting stays and a short message says so.
+- A song you sent away is not picked again until you start a song yourself. The new song comes from the songs Xtify had already found, so the choice asks YouTube Music for nothing extra. Only the new song's link is looked up, as for any next song.
+- The button is only on songs the auto queue chose. Songs you added to the queue and the next song of a playlist do not have it.
+- The (i) next to Auto queue in Settings mentions the button.
+
 ## 3.6.0 - 2026-11-28
 
 **Feature** - Settings, playlist backup and Download all on artist mixes

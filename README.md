@@ -38,7 +38,7 @@
 
 **Listen**
 - Search songs and artists and play them. The first song after opening the app can take a bit longer to start.
-- **Auto-queue:** when a song ends, Xtify picks the next one. Use the gear next to *Up next* to choose **similar songs** or **same artist only**.
+- **Auto-queue:** when a song ends, Xtify picks the next one. Use the gear next to *Up next* to choose **similar songs** or **same artist only**. Not in the mood for the pick? The refresh button next to it swaps it for another song.
 - **Made for you:** a mix for each artist you listen to, with a **Download all** button. Choose how many mixes there are and how long they are in Settings.
 - Play next, add to queue, reorder, shuffle and repeat.
 - Background play, with lock-screen and notification controls.

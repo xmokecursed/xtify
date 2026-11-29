@@ -517,6 +517,12 @@ class _PlayerSheetState extends State<PlayerSheet> {
                                     ],
                                   ),
                                 ),
+                                ValueListenableBuilder<String?>(
+                                  valueListenable: XtifyAudioHandler.instance.autoNextId,
+                                  builder: (_, autoId, _) => autoId == upcoming[i].id
+                                      ? const AutoQueueRefresh()
+                                      : const SizedBox.shrink(),
+                                ),
                               ],
                             ),
                           ),
@@ -805,6 +811,31 @@ class AutoQueueGear extends StatelessWidget {
             HapticFeedback.selectionClick();
             showAutoQueueSheet(context);
           },
+        );
+      },
+    );
+  }
+}
+
+// Next to the song the auto queue picked: sends that song away and looks for another.
+class AutoQueueRefresh extends StatelessWidget {
+  const AutoQueueRefresh({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'Pick another song',
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+      icon: const Icon(Icons.refresh_rounded, size: 22, color: AppColors.textSecondary),
+      onPressed: () async {
+        HapticFeedback.selectionClick();
+        final messenger = ScaffoldMessenger.of(context);
+        final found = await XtifyAudioHandler.instance.refreshAutoNext();
+        if (found) return;
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(
+          const SnackBar(content: Text('No other song found right now')),
         );
       },
     );

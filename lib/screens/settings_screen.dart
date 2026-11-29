@@ -28,7 +28,10 @@ const String _infoAutoQueue =
     'Chooses what Xtify adds when your queue and playlist run out. '
     'Similar songs follows the style of the song that is playing. '
     'Same artist stays with the artist you started from. '
-    'Cost: nothing extra, both ask YouTube Music for songs in the same way.';
+    'The refresh button next to that song in Up next swaps it for another one, '
+    'and it is not picked again until you start a song yourself. '
+    'Cost: nothing extra, both ask YouTube Music for songs in the same way, '
+    'and the refresh button uses songs that were already found.';
 
 const String _infoLyrics =
     'Loads lyrics by itself whenever the lyrics card or page is on screen, '

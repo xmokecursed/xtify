@@ -27,6 +27,7 @@ class AutoQueueService {
   final Set<String> _usedKeys = {};
   final Set<String> _playedIds = {};
   final Set<String> _playedTitles = {};
+  final Set<String> _skippedIds = {};
   List<_Candidate> _pool = [];
   String? _poolSeedId;
   String? _loadedFor;
@@ -90,6 +91,7 @@ class AutoQueueService {
     _playedTitles
       ..clear()
       ..add(_titleKey(seed.title));
+    _skippedIds.clear();
     _settings.begin(searchedFor);
     _artistOk = true;
     _artistIds.clear();
@@ -114,6 +116,18 @@ class AutoQueueService {
     _playedTitles.add(_titleKey(t.title));
     _remember(t);
   }
+
+  // The person sent this song away with the refresh button before it played.
+  // It is not offered again until they start a song themselves.
+  void skip(Track t) {
+    _skippedIds.add(t.id);
+    _usedIds.add(t.id);
+    _usedKeys.add(_Candidate(t.artist, cleanTitle(t.title)).key);
+    _playedIds.add(t.id);
+    _playedTitles.add(_titleKey(t.title));
+  }
+
+  bool isSkipped(Track t) => _skippedIds.contains(t.id);
 
   void _remember(Track t) {
     _recent.removeWhere((x) => x.id == t.id);
@@ -146,7 +160,9 @@ class AutoQueueService {
     _nextFuture ??= _choose();
   }
 
-  Future<Track?> nextFor(Track seed) async {
+  // [replacing] is the song the refresh button is sending away: neither it nor
+  // another version of it is returned.
+  Future<Track?> nextFor(Track seed, {Track? replacing}) async {
     _syncPool(seed);
     final epoch = _epoch;
     await _ensurePool(seed);
@@ -155,12 +171,16 @@ class AutoQueueService {
     _nextFuture = null;
     var t = await f;
     if (t == null && epoch == _epoch && _pool.isNotEmpty) t = await _choose();
-    for (var i = 0; t != null && _alreadyPlayed(t) && i < 3; i++) {
-      debugPrint('auto-queue: dropped "${t.title}" (${t.id}), it already played');
+    bool unwanted(Track x) =>
+        _alreadyPlayed(x) ||
+        (replacing != null &&
+            (x.id == replacing.id || _titleKey(x.title) == _titleKey(replacing.title)));
+    for (var i = 0; t != null && unwanted(t) && i < 3; i++) {
+      debugPrint('auto-queue: dropped "${t.title}" (${t.id}), it already played or is the same song');
       if (epoch != _epoch) return null;
       t = await _choose();
     }
-    if (t != null && _alreadyPlayed(t)) return null;
+    if (t != null && unwanted(t)) return null;
     return epoch == _epoch ? t : null;
   }
 
@@ -440,7 +460,7 @@ class AutoQueueService {
       if (_usedKeys.contains(c.key) || _playedTitles.contains(_titleKey(c.name))) continue;
       tries++;
       final t = c.ready;
-      if (t == null || _usedIds.contains(t.id)) continue;
+      if (t == null || _usedIds.contains(t.id) || _skippedIds.contains(t.id)) continue;
       if (t.artist.trim().isEmpty) {
         debugPrint('auto-queue: skipped "${c.name}" (${t.id}): no artist');
         continue;

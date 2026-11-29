@@ -72,6 +72,11 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
   DateTime _lastPrepareAt = DateTime.fromMillisecondsSinceEpoch(0);
   static const Duration _prepareLead = Duration(hours: 24);
   final ValueNotifier<bool> findingNext = ValueNotifier<bool>(false);
+  // The waiting song's id, when the auto queue chose it (not the queue or a playlist).
+  // Only that song gets the refresh button in Up next.
+  final ValueNotifier<String?> autoNextId = ValueNotifier<String?>(null);
+  String? _autoPickId;
+  bool _refreshingNext = false;
   bool _sourceLoaded = false;
   Duration _restoredPosition = Duration.zero;
   DateTime _lastSaved = DateTime.fromMillisecondsSinceEpoch(0);
@@ -739,16 +744,20 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
     return null;
   }
 
-  Future<Track?> _nextTrack(Track seed) async {
+  Future<Track?> _nextTrack(Track seed, {Track? replacing}) async {
     if (_userQueue.isNotEmpty) return _userQueue.first;
     final offline = !ConnectivityService.instance.online.value;
     final inContext = _contextNext(seed, offline);
     if (inContext != null) return inContext;
+    // Never the song that is playing, the one the refresh button is replacing, or
+    // one that was sent away earlier.
+    bool allowed(Track t) =>
+        t.id != seed.id && t.id != replacing?.id && !_autoQueue.isSkipped(t);
     if (offline) {
       final followed = _autoQueue.focusFor(seed);
       var saved = DownloadService.instance.items.value.values
           .map((e) => e.track)
-          .where((t) => t.id != seed.id)
+          .where(allowed)
           .toList();
       if (followed != null) {
         final mine = saved.where((t) => ArtistCredit.of(t).has(followed)).toList();
@@ -757,14 +766,14 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
       saved.shuffle();
       return saved.firstOrNull;
     }
-    final next = await _autoQueue.nextFor(seed);
+    final next = await _autoQueue.nextFor(seed, replacing: replacing);
     if (next != null) return next;
     final focus = _autoQueue.focusFor(seed);
     final a = seed.artist.trim().toLowerCase();
     if (focus == null && a.isEmpty) return null;
     final others = HistoryService.instance.tracks.value
         .where((t) =>
-            t.id != seed.id &&
+            allowed(t) &&
             (focus != null
                 ? ArtistCredit.of(t).has(focus)
                 : t.artist.trim().toLowerCase() == a))
@@ -840,7 +849,9 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
     _prepareNext();  
   }  
 
-  Future<void> _prepareNext() async {
+  // [chosen] is a song that was already picked, so the refresh button does not
+  // draw a second one.
+  Future<void> _prepareNext({Track? chosen}) async {
     final seed = _currentTrack;
     if (seed == null || _preparingNext || _nextQueued || _loadingSong) return;
     if (repeat.value == XtifyRepeat.one) return;
@@ -853,7 +864,9 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
     bool stale() => token != _playToken || epoch != _prepareEpoch;
     final sw = Stopwatch()..start();
     try {
-      final next = await _nextTrack(seed);
+      // A song picked earlier is only used while nothing was queued meanwhile and the
+      // playlist has no next song, so queued songs and playlists keep their place.
+      final next = (chosen != null && _autoQueueDrives(seed)) ? chosen : await _nextTrack(seed);
       if (next == null) {
         debugPrint('auto-queue: no candidate for "${seed.title}"');
         return;
@@ -861,6 +874,8 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
       if (next.id == seed.id) return;
       if (stale()) return;
       final fromUser = _userQueue.isNotEmpty && _userQueue.first.id == next.id;
+      final fromAuto = !fromUser &&
+          _contextNext(seed, !ConnectivityService.instance.online.value) == null;
       final resolved = await _resolveForQueue(next.id);
       if (resolved == null || stale()) return;
       final item = createMediaItem(next);
@@ -879,6 +894,7 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
       _nextQueued = true;
       _preloaded = next;
       _preloadedFromUser = fromUser;
+      _autoPickId = fromAuto ? next.id : null;
       if (fromUser) _consumeUserHead(next);
       _queue.add([..._queue.value, item]);
       _publishQueue();
@@ -899,6 +915,41 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
       if (_preloadedFromUser && _preloaded != null) _preloaded!,
       ..._userQueue,
     ];
+    final waiting = _preloaded;
+    autoNextId.value =
+        waiting != null && !_preloadedFromUser && waiting.id == _autoPickId ? waiting.id : null;
+  }
+
+  // The refresh button next to the song the auto queue picked: send that song away
+  // before it plays and look for another one. Another song is found first and only
+  // then swapped in, so when none can be found nothing changes and this returns
+  // false. It also returns true when the tap is ignored because Xtify is busy.
+  Future<bool> refreshAutoNext() async {
+    final seed = _currentTrack;
+    final pick = _preloaded;
+    if (seed == null || pick == null || _refreshingNext || _preparingNext || _loadingSong) {
+      return true;
+    }
+    if (_preloadedFromUser || pick.id != _autoPickId) return true;
+    final token = _playToken;
+    _refreshingNext = true;
+    try {
+      final other = await _nextTrack(seed, replacing: pick);
+      if (other == null || other.id == pick.id) {
+        debugPrint('auto-queue: refresh found no other song than "${pick.title}"');
+        return false;
+      }
+      // Something else changed the next song or the song itself meanwhile: leave it.
+      if (token != _playToken || !identical(_preloaded, pick)) return true;
+      debugPrint('auto-queue: "${pick.title}" sent away, "${other.title}" instead');
+      _autoQueue.skip(pick);
+      await _dropPreloaded();
+      if (token != _playToken) return true;
+      await _prepareNext(chosen: other);
+      return true;
+    } finally {
+      _refreshingNext = false;
+    }
   }
 
   Future<void> _removeWaiting() async {
