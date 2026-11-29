@@ -6,60 +6,42 @@ All notable changes to **Xtify** are recorded here, newest first.
 
 **Feature** - Refresh button for the auto queue
 
-- Next to the song the auto queue picked, in Up next, there is a refresh button, on the phone and in the desktop player panel. It sends that song away before it plays and picks another one, like skipping it from the auto queue. It works with Similar songs and with Same artist, and with no internet it picks another downloaded song.
-- Another song is found first and only then swapped in. When no other song can be found, the one that was waiting stays and a short message says so.
-- A song you sent away is not picked again until you start a song yourself. The new song comes from the songs Xtify had already found, so the choice asks YouTube Music for nothing extra. Only the new song's link is looked up, as for any next song.
-- The button is only on songs the auto queue chose. Songs you added to the queue and the next song of a playlist do not have it.
-- The (i) next to Auto queue in Settings mentions the button.
+- Added a refresh button beside the next auto-picked song, letting you replace it before it plays.
+- Works with Similar songs and Same artist, even offline with downloaded songs.
+- Skipped songs won't be picked again until you start a song yourself.
+
+Commits: [`dca3f48`](https://github.com/xmokecursed/xtify/commit/dca3f48)
 
 ## 3.6.0 - 2026-11-28
 
 **Feature** - Settings, playlist backup and Download all on artist mixes
 
-- The bug icon at the top of Library is now a Settings button. Every setting has an (i) that explains what it does and what it costs. Copy debug info moved there, under Help.
-- Playback: choose whether the auto queue adds similar songs or songs from the same artist (the same choice as the gear next to Up next). Always load lyrics fetches the lyrics by itself whenever the lyrics card or page is on screen, so you never have to tap Show lyrics.
-- Library and Home: choose how many songs Recently played remembers (10 to 200, 30 as before), how many artist mixes Home builds (3 to 30, 15 as before) and how many songs one mix can hold (10 to 100, 50 as before). Choosing a smaller history asks first, because it removes the oldest entries. Fewer or shorter mixes never delete anything you saved: mixes are made from your listening and are rebuilt when you raise the numbers again.
-- Clear listening history is in Settings too. It removes Recently played, your artists list and the mixes made from them, and never touches playlists, favourites or downloads.
-- A history longer than 30 songs is saved twice: the newest 30 where older versions look for it, and the whole list under a new name. An older version only ever sees and trims its own 30, so going back to an older version and updating again keeps the whole list. Every save writes the whole list first and the short one second, so a stop in the middle can at worst list a song twice, never lose one. A history size that cannot be read is never used to cut the list.
-- The download folder can be changed from Settings. YouTube shows whether you are signed in, with Sign in, Sign in again and Sign out.
-- Windows: a switch turns the Discord presence off. Turning it off closes the connection to Discord and removes the activity.
-- Backup: Save a copy of Favourites and your playlists as one file and choose where it goes, and Add playlists from such a file. The file can be locked with a passphrase of at least 8 characters (PBKDF2-HMAC-SHA256 with 120,000 rounds, then the cipher the app storage uses). Adding never deletes or replaces anything: a playlist you already have keeps its name and only gets the songs it was missing. History, settings, downloads and the YouTube sign-in are never in the file, and neither is the Downloads list, because it lists files on this device. The passphrase is not saved anywhere, so a forgotten passphrase only makes that one file unreadable and never affects your playlists in Xtify.
-- Privacy and storage shows whether your data is encrypted on this device and which key storage it uses.
-- Artist mixes have a Download all button, the same one playlists have.
-- Settings are saved encrypted like the rest. Older versions ignore them and keep them. If a setting cannot be saved (saved data is locked, or the disk is full), Settings says so, and the choice then lasts only until Xtify restarts.
-- Housekeeping: the README lists lyrics and no longer says there are none, and three import paths in the search code were tidied (they pointed at the same files, so nothing changes).
+- Added a proper Settings page with explanations for each option.
+- Added more control over playback, lyrics, listening history and artist mixes.
+- You can now back up and restore your favourites and playlists in one file, with optional password protection.
+- Added download folder and YouTube sign-in controls to Settings.
+- Artist mixes now have a Download all button.
+- Added a way to disable Discord presence on Windows.
+
+Commits: [`4376e49`](https://github.com/xmokecursed/xtify/commit/4376e49)
 
 ## 3.5.2 - 2026-11-25
 
 **Fix** - Your data is kept when you switch between versions
 
-- Going back to an older version of Xtify and then updating again no longer throws away what you did in between. Before, the plain files the older version wrote were deleted at the next start, so a playlist you made or a song you favourited there was gone. Now playlists, favourites, the downloads list, import reports, play history, search history, artist counts and settings are merged with the saved ones: whatever either side has, you keep.
-- Versions older than 3.5.0 cannot read the encrypted files, so they show an empty library. Nothing is deleted when that happens. The encrypted files stay as they are, and when you update again everything is back, together with what you did in the older version.
-- Data written by a newer version of Xtify is never treated as damaged. It is not renamed, replaced or deleted, and a key file from a newer version never offers Start fresh. A notice at the top says that this data is left as it is and that changes to it are not saved until you update. If you would rather carry on with this version, Details has Set aside, which asks first and moves it into a separate folder.
-- Saved data that Xtify cannot read is no longer saved over with an empty copy. It is left as it is, a notice says so, and changes to it are not saved. Before, the empty copy replaced it and the old one was only kept aside. This includes a file that cannot be opened for a moment (for example while a virus scanner has it): it is tried again a few times, and if it still fails it is left alone until the next start.
-- Xtify only replaces its key when the key storage says clearly that the key is gone. A key that just cannot be opened this time (the key storage was busy, or a newer version wrote it) is kept where it is. If no saved data depends on it yet, this run keeps its data in plain files and takes them over once the key opens again.
-- If you signed in to YouTube again in an older version, that newer sign-in is used and the one it replaces is kept aside until your next sign-in or sign-out.
-- The downloads list keeps entries whose file cannot be found right now, for example on a memory card or drive that is not connected. Before, the next download or removal dropped them from the list for good. They come back by themselves when the file does, and the Downloads playlist keeps those songs in the meantime.
-- A plain log from 3.5.0 whose number clashes with an encrypted one is converted like any other old log instead of being wiped.
-- Settings and history from an older version are moved over one setting at a time, so a problem with one of them can never make another one be counted twice (play counts, for example).
-- Copy debug info has a new "Storage notes" line.
+- Switching between older and newer versions is now safer. Your playlists, favourites, history and settings are preserved.
+- Xtify no longer overwrites saved data when it temporarily can't read it or access its encryption key.
+- Missing downloads and data from newer versions are also handled more carefully to prevent accidental data loss.
 
 Commits: [`46a1208`](https://github.com/xmokecursed/xtify/commit/46a1208)
 
 ## 3.5.1 - 2026-11-23
 
-**Security** - The saved log is encrypted, and Xtify never sets your data aside on its own
+**Security** - Encrypted logs and safer data recovery
 
-- The log Xtify keeps on the device shows what happens inside the app: songs played, searches, errors. It is now stored encrypted with the same key as the rest of your data, so a program that reads Xtify's files finds nothing readable in it.
-- Every line is encrypted and written the moment it is logged, so a crash still leaves the last lines behind, as before. A line that a crash cut in half is left out when the log is read.
-- Logs from older versions are converted by themselves the first time the new version starts. The plain copy is wiped once the encrypted one is in place.
-- Each encrypted line carries a small seal, so a log now grows to 256 KB (it was 160 KB) before its oldest lines are trimmed, which keeps about the same amount of text. The last 6 runs are kept, about 1.5 MB at most in total.
-- When the secure storage is locked, the log of that run is kept in memory only and is never written as plain text. If encryption is off on a device, the log is saved as plain text like before. The copy debug info button says which one applies on the new "Saved logs" line.
-- Copying the debug info now reads only the newest part of each saved log, so it stays quick.
-- The short note Android's crash recorder writes when the app crashes (the error and its stack) is still plain text.
-- Xtify no longer starts over by itself when it cannot open its key. In 3.5.0, after three starts in a row where the key storage said the saved key could not be opened (twelve where it did not answer), Xtify moved the saved data aside and began empty. A temporary glitch, or opening the app once as a different Windows user, could have triggered that. Now nothing is moved, deleted or replaced, and the data opens again as soon as the key does.
-- When the saved data cannot be opened, a notice at the top says so ("Saved data is locked. Nothing was deleted") and explains why. Only when the key storage says clearly that the key is gone does the notice offer Start fresh. After you confirm, it moves the old files into a separate folder (they are not deleted) and Xtify starts with an empty library at the next launch. Nothing is ever reset without that confirmation.
-- A key file that is missing while encrypted data exists is handled the same way, instead of creating a new key that would cut the data off.
+- Debug logs are now encrypted, just like the rest of your saved data.
+- Xtify no longer resets or moves your data when it temporarily can't access your encryption key.
+- Added clearer warnings and safer recovery options when saved data is locked.
 
 Commits: [`3b64a65`](https://github.com/xmokecursed/xtify/commit/3b64a65)
 
@@ -67,23 +49,17 @@ Commits: [`3b64a65`](https://github.com/xmokecursed/xtify/commit/3b64a65)
 
 **Security** - Saved data is now encrypted
 
-- Your playlists and favourites, the downloads list, play history, search history, artist mixes and the home feed, playlist import reports, settings, where you stopped, and the YouTube sign-in cookies are now stored encrypted on the device. A program that only reads Xtify's files, a virus for example, now finds scrambled data it cannot read or change without being noticed.
-- The key is not stored next to the data. On Android it is kept in the Android Keystore, which never hands the key out. On Windows it is locked to your Windows account, so it only opens while you are signed in to that account.
-- Your existing playlists, history and settings are moved over by themselves the first time the new version starts. The old unencrypted copies are erased only after the new copies have been read back and checked.
-- A damaged file no longer wipes your data. Xtify sets the damaged file aside, goes back to the last good copy, and never overwrites data it could not read. If the key cannot be opened, nothing is overwritten and the log says why. Only when the key is clearly gone for good (for example after the phone's key store was reset) on three starts in a row does Xtify start clean, keeping the unreadable files in a separate folder instead of leaving the app broken. A key store that is only busy or slow never causes this.
-- yt-dlp only gets the sign-in cookies in a temporary file while it runs. The file is wiped as soon as it finishes, and anything left behind is removed at the next start.
-- Android's cloud backup is now off for the app. A backup would carry the encrypted files to a new phone without the key that opens them. Because of this, playlists are no longer restored from a Google backup on a new phone.
-- The copy debug info button now shows whether encryption is on.
-- A problem in one step of startup no longer stops the whole app from opening. Each step recovers on its own and the log says which one failed. The key store gets 8 seconds to answer, after that the app goes on without it.
-- Artist mixes are no longer rewritten to storage when nothing changed.
+- Playlists, favourites, history, downloads, settings and YouTube sign-in data are now encrypted on your device.
+- Existing data is migrated automatically.
+- Improved recovery to protect your data from damaged files and temporary storage issues.
 
 Commits: [`9029452`](https://github.com/xmokecursed/xtify/commit/9029452)
 
 ## 3.4.0 - 2026-11-21
 
-**Feature** - Added discord presence for Xtify
+**Feature** - Added Discord presence for Xtify
 
-- Discord profiles now shows "listening to Xtify" presence just like spotify/apple music
+- Discord now shows when you're listening to Xtify, just like other music players.
 
 Commits: [`8a7c2df`](https://github.com/xmokecursed/xtify/commit/8a7c2df), [`2add5c2`](https://github.com/xmokecursed/xtify/commit/2add5c2)
 
@@ -91,10 +67,8 @@ Commits: [`8a7c2df`](https://github.com/xmokecursed/xtify/commit/8a7c2df), [`2ad
 
 **Feature** - Crash records from Android in the debug info
 
-- The copy debug info button now also includes Android's own record of how the earlier runs ended: crashed, crashed in native code, stopped responding, closed for low memory or closed by the user. Each record has the time, whether the app was in the foreground and how much memory it used. Native crashes and not-responding cases add a short readable part of Android's report.
-- Java and Kotlin crashes are written down the moment they happen, so the error and its stack are in the debug info after the app is reopened. The report also lists the phone model and Android version. Android's own records need Android 11 or newer, the crash note works on every version.
-- Each log line is now written to the saved file the moment it is logged. Before, the newest fraction of a second was held back for a short time, so a crash right then could lose the very lines that explain it.
-- Each saved log now notes the process id, so a run can be matched with Android's record of how it ended.
+- Copy debug info now includes Android crash records, making it easier to identify crashes and freezes.
+- Java and Kotlin crashes are saved immediately, so their details are still available after reopening the app.
 
 Commits: [`22ae835`](https://github.com/xmokecursed/xtify/commit/22ae835)
 
@@ -102,11 +76,8 @@ Commits: [`22ae835`](https://github.com/xmokecursed/xtify/commit/22ae835)
 
 **Feature** - Logs that survive restarts
 
-- The debug log is now saved on the device, so the lines from just before a crash are still there after the app is reopened.
-- The copy button now includes this run, the run before it and a short part of the one before that, each marked with the app version and start time.
-- The app also records when it goes to the background or comes back, memory warnings and each step of startup. That tells a crash while the app was open apart from Android closing it in the background, and shows where a crash at launch stopped.
-- Saved logs are capped: the last 6 runs are kept, each trimmed to its newest part, about 1 MB at most in total. The same line repeated in a row is folded into one.
-- Logs stay on the device and are only shared when you press the copy button.
+- Debug logs are now saved on your device, so they aren't lost when the app closes or crashes.
+- Debug reports include recent sessions and useful playback and startup details.
 
 Commits: [`56f6180`](https://github.com/xmokecursed/xtify/commit/56f6180)
 
@@ -114,10 +85,9 @@ Commits: [`56f6180`](https://github.com/xmokecursed/xtify/commit/56f6180)
 
 **Feature** - Update notice
 
-- The app checks whether a newer version is out and shows a "New version available" bar at the top with a link to the download page.
-- Android and desktop are checked separately, so each one only hears about its own releases.
-- The check runs in the background at launch and again every few hours while the app stays open. It stays silent when there is no connection or the check fails.
-- The app version is now 3.1.0, matching this changelog (it still said 1.0.0 before).
+- Xtify now notifies you when a new version is available and provides a link to the download page.
+- Android and desktop updates are checked separately.
+- Update checks run quietly in the background while the app is open.
 
 Commits: [`6edf92d`](https://github.com/xmokecursed/xtify/commit/6edf92d)
 
