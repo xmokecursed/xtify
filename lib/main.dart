@@ -15,6 +15,7 @@ import 'package:xtify_app/desktop/window_chrome.dart';
 import 'package:xtify_app/screens/home_screen.dart';
 import 'package:xtify_app/screens/search_screen.dart';
 import 'package:xtify_app/screens/library_screen.dart';
+import 'package:xtify_app/services/app_settings.dart';
 import 'package:xtify_app/services/audio_service.dart';
 import 'package:xtify_app/services/yt_dlp_update_service.dart';
 import 'package:xtify_app/services/audio_url_resolver.dart';
@@ -88,6 +89,7 @@ Future<void> _start() async {
   await _step('connectivity', ConnectivityService.instance.init);
   await _step('audio source settings', AudioUrlResolver.loadPreferred);
   await _step('queue settings', AutoQueueSettings.instance.init);
+  await _step('settings', AppSettings.instance.init);
   await _step('history', HistoryService.instance.init);
   await _step('artist mixes', ArtistMixService.instance.init);
   await _step('playlists', PlaylistService.instance.init);
@@ -104,7 +106,7 @@ Future<void> _start() async {
   runApp(const XtifyApp());
   debugPrint('startup: ready');
   UpdateService.instance.start();
-  if (isDesktopPlatform) DiscordPresenceService.instance.start();
+  if (isDesktopPlatform) DiscordPresenceService.instance.watch();
   if (!isDesktopPlatform) {
     AudioUrlResolver.ensureInitialized()
         .then((_) => AudioUrlResolver.ensureModern())

@@ -6,6 +6,7 @@ import 'package:discord_rich_presence/discord_rich_presence.dart'
 import 'package:flutter/foundation.dart';
 
 import '../desktop/desktop_scope.dart';
+import 'app_settings.dart';
 import 'audio_service.dart';
 
 class _Shown {
@@ -64,8 +65,25 @@ class DiscordPresenceService {
   Timer? _pauseTimer;
   Timer? _retryTimer;
   bool _started = false;
+  bool _watching = false;
   DateTime _lastSend = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime _lastFail = DateTime.fromMillisecondsSinceEpoch(0);
+
+  // Follows the choice made in Settings: the presence runs only while it is on.
+  void watch() {
+    if (_watching || !isDesktopPlatform) return;
+    _watching = true;
+    AppSettings.instance.discordPresence.addListener(_follow);
+    _follow();
+  }
+
+  void _follow() {
+    if (AppSettings.instance.discordPresence.value) {
+      start();
+    } else {
+      stop();
+    }
+  }
 
   void start() {
     if (_started || !isDesktopPlatform) return;
@@ -76,7 +94,26 @@ class DiscordPresenceService {
     _schedule();
   }
 
+  // Closes the connection to Discord, which removes the activity from the
+  // profile. Nothing is sent to Discord again until it is turned back on.
+  void stop() {
+    if (!_started) return;
+    _started = false;
+    for (final sub in _subs) {
+      unawaited(sub.cancel());
+    }
+    _subs.clear();
+    _throttle?.cancel();
+    _pauseTimer?.cancel();
+    _retryTimer?.cancel();
+    _throttle = null;
+    _pauseTimer = null;
+    _retryTimer = null;
+    _run(_drop);
+  }
+
   void _schedule() {
+    if (!_started) return;
     if (_throttle?.isActive ?? false) return;
     final since = DateTime.now().difference(_lastSend);
     final wait = since >= _minGap
@@ -101,6 +138,7 @@ class DiscordPresenceService {
   }
 
   Future<void> _apply() async {
+    if (!_started) return;
     if (!_isActive()) {
       if (_client != null && !(_pauseTimer?.isActive ?? false)) {
         _pauseTimer = Timer(_pauseGrace, () => _run(_clearIfIdle));
@@ -131,6 +169,10 @@ class DiscordPresenceService {
     if (!await _connect()) {
       _retryTimer?.cancel();
       _retryTimer = Timer(_retryGap, _schedule);
+      return;
+    }
+    if (!_started) {
+      await _drop();
       return;
     }
 

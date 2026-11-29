@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'app_settings.dart';
 import 'secure_prefs.dart';
 import '../models/track_model.dart';
 
@@ -36,9 +37,17 @@ class HistoryService {
   static final HistoryService instance = HistoryService._();
 
   static const String _key = 'play_history';
+  static const String _fullKey = 'play_history_full';
   static const String _artistKey = 'artist_stats';
-  static const int _max = 30;
   static const int _maxArtists = 100;
+
+  // The longest list that versions before 3.6.0 keep. A longer history is
+  // saved twice: the newest songs under the old name, and the whole list under
+  // a new one. An older version only ever sees and cuts the first copy, and
+  // the whole list is waiting when the newer version is installed again. Both
+  // are joined when the history is loaded, and a song that is in both is listed
+  // once.
+  static const int _headSize = 30;
 
   final ValueNotifier<List<Track>> tracks = ValueNotifier<List<Track>>(const []);
 
@@ -48,9 +57,15 @@ class HistoryService {
   Future<void> init() async {
     final prefs = await SecurePrefs.getInstance();
     final out = <Track>[];
-    for (final s in prefs.getStringList(_key) ?? const <String>[]) {
+    final seen = <String>{};
+    final saved = [
+      ...?prefs.getStringList(_key),
+      ...?prefs.getStringList(_fullKey),
+    ];
+    for (final s in saved) {
       try {
-        out.add(Track.fromJson(json.decode(s) as Map<String, dynamic>));
+        final t = Track.fromJson(json.decode(s) as Map<String, dynamic>);
+        if (seen.add(t.id)) out.add(t);
       } catch (_) {}
     }
     tracks.value = out;
@@ -75,7 +90,8 @@ class HistoryService {
 
   Future<void> add(Track t) async {
     final list = [t, ...tracks.value.where((x) => x.id != t.id)];
-    if (list.length > _max) list.removeRange(_max, list.length);
+    final cap = _capFor(tracks.value.length);
+    if (list.length > cap) list.removeRange(cap, list.length);
     tracks.value = list;
 
     final name = t.artist.trim();
@@ -84,12 +100,38 @@ class HistoryService {
     await _persist();
   }
 
+  // The size chosen in Settings. While that choice could not be read, the
+  // list keeps the length it has now, so it is never cut below that and it
+  // does not grow either.
+  int _capFor(int length) {
+    final settings = AppSettings.instance;
+    final size = settings.historySize.value;
+    if (settings.historySizeKnown || size > length) return size;
+    return length;
+  }
+
+  // Applies a smaller size at once. Settings calls it after the new size was
+  // saved and the person agreed to lose the oldest entries.
+  Future<void> fit() async {
+    final list = tracks.value;
+    final cap = _capFor(list.length);
+    if (list.length <= cap) return;
+    tracks.value = list.sublist(0, cap);
+    await _persist();
+  }
+
   Future<void> _persist() async {
     final prefs = await SecurePrefs.getInstance();
-    await prefs.setStringList(
-      _key,
-      tracks.value.map((x) => json.encode(x.toJson())).toList(),
-    );
+    final all = tracks.value.map((x) => json.encode(x.toJson())).toList();
+    final split = all.length > _headSize;
+    // The whole list goes first, then the short one that older versions read,
+    // and the whole list is only removed once everything is in the short one.
+    // At every moment each song is in at least one of them, so if Xtify stops
+    // in between, a few songs are listed twice and joined again at the next
+    // start, instead of being lost.
+    if (split) await prefs.setStringList(_fullKey, all);
+    await prefs.setStringList(_key, split ? all.sublist(0, _headSize) : all);
+    if (!split && prefs.containsKey(_fullKey)) await prefs.remove(_fullKey);
     await prefs.setStringList(
       _artistKey,
       artists.value.map((a) => json.encode(a.toJson())).toList(),
@@ -159,6 +201,7 @@ class HistoryService {
     artists.value = const [];
     final prefs = await SecurePrefs.getInstance();
     await prefs.remove(_key);
+    await prefs.remove(_fullKey);
     await prefs.remove(_artistKey);
   }
 }

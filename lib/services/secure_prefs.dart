@@ -137,6 +137,10 @@ class SecurePrefs {
 
   bool containsKey(String key) => _values.containsKey(key);
 
+  // True when a value is saved under this name but could not be read, so what
+  // the app uses for it is only a default and not what the person chose.
+  bool isUnreadable(String key) => _onDisk.contains(key) && !_values.containsKey(key);
+
   String? getString(String key) {
     final value = _values[key];
     return value is String ? value : null;

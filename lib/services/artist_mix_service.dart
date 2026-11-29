@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import 'app_settings.dart';
 import 'secure_prefs.dart';
 import '../models/track_model.dart';
 import 'history_service.dart';
@@ -51,9 +52,7 @@ class ArtistMixService {
 
   static const String _key = 'artist_mixes_v2';
   static const String _oldKey = 'artist_mixes_v1';
-  static const int _maxMixes = 15;
   static const int _minPlays = 2;
-  static const int _target = 50;
   static const Duration _ttl = Duration(hours: 12);
   static const Duration _retryAfter = Duration(minutes: 30);
 
@@ -63,8 +62,11 @@ class ArtistMixService {
   final Map<String, ArtistMix> _cache = {};
   final Map<String, int> _failedAt = {};
   Timer? _debounce;
+  Timer? _rebuild;
+  int _builtFor = AppSettings.defaultMixSongs;
   bool _running = false;
   bool _again = false;
+  bool _forceAgain = false;
   String? _saved;
 
   static String _k(String artist) => artist.trim().toLowerCase();
@@ -91,7 +93,46 @@ class ArtistMixService {
       }
     } catch (_) {}
     _publish();
+    _builtFor = AppSettings.instance.mixSongs.value;
     HistoryService.instance.artists.addListener(_onHistory);
+    AppSettings.instance.mixCount.addListener(_onCount);
+    AppSettings.instance.mixSongs.addListener(_onSongs);
+  }
+
+  // More artists get their mix built, fewer artists simply show fewer. The
+  // mixes are only made from your listening, so nothing saved is lost.
+  void _onCount() {
+    _publish();
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(seconds: 2), refresh);
+  }
+
+  // Shorter mixes are cut at once. Longer ones need a new request per artist,
+  // so they are rebuilt once, a moment after the last change.
+  void _onSongs() {
+    final target = AppSettings.instance.mixSongs.value;
+    final grew = target > _builtFor;
+    _builtFor = target;
+    var cut = false;
+    for (final k in _cache.keys.toList()) {
+      final m = _cache[k]!;
+      if (m.tracks.length <= target) continue;
+      cut = true;
+      _cache[k] = ArtistMix(
+        artist: m.artist,
+        imageUrl: m.imageUrl,
+        tracks: m.tracks.sublist(0, target),
+        updatedAtMs: m.updatedAtMs,
+      );
+    }
+    if (cut) {
+      _publish();
+      _save();
+    }
+    _rebuild?.cancel();
+    if (grew) {
+      _rebuild = Timer(const Duration(seconds: 2), () => refresh(force: true));
+    }
   }
 
   void _onHistory() {
@@ -107,7 +148,7 @@ class ArtistMixService {
 
   List<ArtistEntry> _chosenArtists() => HistoryService.instance.artists.value
       .where((a) => a.name.trim().isNotEmpty && a.plays >= _minPlays)
-      .take(_maxMixes)
+      .take(AppSettings.instance.mixCount.value)
       .toList();
 
   void _publish() {
@@ -121,7 +162,10 @@ class ArtistMixService {
 
   Future<void> refresh({bool force = false}) async {
     if (_running) {
+      // A rebuild that was asked for while another round runs is not lost, the
+      // round that is running makes one more pass for it.
       _again = true;
+      if (force) _forceAgain = true;
       return;
     }
     _running = true;
@@ -144,9 +188,12 @@ class ArtistMixService {
             _publish();
           }
         }
-        pass = false;
+        // Saving is part of the round, so a request that comes in while it
+        // saves is still seen by the check below.
+        await _save();
+        pass = _forceAgain;
+        _forceAgain = false;
       } while (_again);
-      await _save();
     } finally {
       _running = false;
       loading.value = false;
@@ -179,9 +226,10 @@ class ArtistMixService {
   }
 
   Future<ArtistMix?> _build(ArtistEntry a) async {
+    final target = AppSettings.instance.mixSongs.value;
     List<Track> fetched = const [];
     try {
-      fetched = await YouTubeCatalog.artistSongs(a.name, limit: _target * 2);
+      fetched = await YouTubeCatalog.artistSongs(a.name, limit: target * 2);
     } catch (e) {
       debugPrint('artist mix ${a.name}: songs failed: $e');
     }
@@ -192,7 +240,7 @@ class ArtistMixService {
 
     final rnd = Random();
     final rest = [...fresh]..shuffle(rnd);
-    final tracks = <Track>[...played, ...rest].take(_target).toList()..shuffle(rnd);
+    final tracks = <Track>[...played, ...rest].take(target).toList()..shuffle(rnd);
     final image = a.imageUrl.isNotEmpty
         ? a.imageUrl
         : (tracks.map((t) => t.imageUrl).firstWhere((u) => u.isNotEmpty, orElse: () => ''));

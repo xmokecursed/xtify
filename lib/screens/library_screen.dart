@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import '../models/playlist_model.dart';
 import '../services/history_service.dart';
 import '../services/playlist_service.dart';
-import '../widgets/debug_button.dart';
 import '../widgets/layout.dart';
 import '../widgets/media_tile.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/playlist_import_section.dart';
 import '../widgets/playlist_sheets.dart';
+import '../widgets/settings_button.dart';
 import 'artist_screen.dart';
 import 'playlist_screen.dart';
 
@@ -30,7 +30,7 @@ class LibraryScreen extends StatelessWidget {
     return CustomScrollView(
       slivers: [
         const SliverToBoxAdapter(
-          child: ScreenHeader(title: 'Library', trailing: DebugInfoButton()),
+          child: ScreenHeader(title: 'Library', trailing: SettingsButton()),
         ),
         const SliverToBoxAdapter(child: OfflineBanner()),
         SectionSliver(

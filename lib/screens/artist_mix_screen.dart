@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/artist_mix_service.dart';
 import '../services/audio_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/download_widgets.dart';
 import '../widgets/player_sheet.dart';
 import '../widgets/track_row.dart';
 
@@ -49,23 +50,30 @@ class ArtistMixScreen extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(
                               AppSpacing.screen, 8, AppSpacing.screen, 12),
-                          child: Row(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              FilledButton.icon(
-                                onPressed: () => _play(context, m),
-                                icon: const Icon(Icons.play_arrow),
-                                label: const Text('Play'),
+                              Row(
+                                children: [
+                                  FilledButton.icon(
+                                    onPressed: () => _play(context, m),
+                                    icon: const Icon(Icons.play_arrow),
+                                    label: const Text('Play'),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  OutlinedButton.icon(
+                                    onPressed: () => _play(context, m, shuffle: true),
+                                    icon: const Icon(Icons.shuffle),
+                                    label: const Text('Shuffle'),
+                                  ),
+                                  const Spacer(),
+                                  Text('${m.tracks.length} songs',
+                                      style: const TextStyle(
+                                          fontSize: 13, color: AppColors.textSecondary)),
+                                ],
                               ),
-                              const SizedBox(width: 12),
-                              OutlinedButton.icon(
-                                onPressed: () => _play(context, m, shuffle: true),
-                                icon: const Icon(Icons.shuffle),
-                                label: const Text('Shuffle'),
-                              ),
-                              const Spacer(),
-                              Text('${m.tracks.length} songs',
-                                  style: const TextStyle(
-                                      fontSize: 13, color: AppColors.textSecondary)),
+                              const SizedBox(height: 12),
+                              PlaylistDownloadBar(tracks: m.tracks),
                             ],
                           ),
                         ),

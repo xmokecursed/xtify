@@ -144,6 +144,35 @@ class PlaylistService {
     return made;
   }
 
+  // Adds the playlists of a backup file. A playlist that is already here keeps
+  // its own title and gets the songs it did not have, any other playlist is
+  // added. Nothing is removed or replaced. The answer is null, and the
+  // playlists stay as they were, when the saved playlists could not be read at
+  // start-up or the new list could not be saved, because then nothing is saved.
+  Future<({int playlists, int songs})?> importAll(List<Playlist> incoming) async {
+    if (!_started) return null;
+    final before = playlists.value;
+    final merged = json.decode(DataMerge.playlists(
+      json.encode(before.map((p) => p.toJson()).toList()),
+      json.encode(incoming.map((p) => p.toJson()).toList()),
+    )) as List<dynamic>;
+    final next = <Playlist>[
+      for (final e in merged) _copy(Playlist.fromJson(e as Map<String, dynamic>)),
+    ];
+    playlists.value = next;
+    if (!await _save()) {
+      playlists.value = before;
+      return null;
+    }
+    return (
+      playlists: next.length - before.length,
+      songs: _songTotal(next) - _songTotal(before),
+    );
+  }
+
+  static int _songTotal(List<Playlist> list) =>
+      list.fold<int>(0, (n, p) => n + p.tracks.length);
+
   Future<void> setTracks(String id, List<Track> tracks) async {
     if (byId(id) == null) return;
     await _update(id, (p) => _copy(p, tracks: tracks));
@@ -228,16 +257,18 @@ class PlaylistService {
     await _save();
   }
 
-  Future<void> _save() async {
-    if (!_started) return;
+  Future<bool> _save() async {
+    if (!_started) return false;
     try {
       final saved = await Vault.instance.writeText(
         _vaultName,
         json.encode(playlists.value.map((p) => p.toJson()).toList()),
       );
       if (!saved) debugPrint('playlist save failed: the secure store is not available');
+      return saved;
     } catch (e) {
       debugPrint('playlist save failed: $e');
+      return false;
     }
   }
 }

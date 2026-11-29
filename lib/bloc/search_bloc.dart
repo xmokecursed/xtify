@@ -3,9 +3,9 @@ import 'dart:math';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:rxdart/rxdart.dart';
-import '../../models/track_model.dart';
-import '../../services/audio_url_resolver.dart';
-import '../../services/youtube_catalog.dart';
+import '../models/track_model.dart';
+import '../services/audio_url_resolver.dart';
+import '../services/youtube_catalog.dart';
 
 part 'search_event.dart';
 part 'search_state.dart';

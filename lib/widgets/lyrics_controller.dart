@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:audio_service/audio_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../services/app_settings.dart';
 import '../services/audio_service.dart';
 import '../services/download_service.dart';
 import '../services/lyrics_service.dart';
@@ -14,7 +15,9 @@ import '../utils/image_cache.dart';
 enum LyricsPhase { idle, loading, ready }
 
 class LyricsController extends ChangeNotifier {
-  LyricsController({required this.follow});
+  LyricsController({required this.follow}) {
+    AppSettings.instance.lyricsAuto.addListener(_onAutoChanged);
+  }
 
   final bool follow;
   StreamSubscription<MediaItem?>? _sub;
@@ -30,6 +33,10 @@ class LyricsController extends ChangeNotifier {
   bool _first = true;
   bool _disposed = false;
 
+  // The full screen page always loads lyrics. The card in the player loads
+  // them only when asked, unless the person chose in Settings to always load.
+  bool get _auto => follow || AppSettings.instance.lyricsAuto.value;
+
   LyricsPhase get phase => _phase;
   LyricsResult? get result => _result;
   LyricsQuery? get query => _query;
@@ -42,6 +49,11 @@ class LyricsController extends ChangeNotifier {
     _storedSub ??= LyricsService.instance.onStored.listen((id) {
       if (id == _query?.id) _showCached();
     });
+  }
+
+  void _onAutoChanged() {
+    if (_disposed || follow || !AppSettings.instance.lyricsAuto.value) return;
+    if (_query != null && _phase == LyricsPhase.idle) _run(false);
   }
 
   void _onItem(MediaItem? item) {
@@ -67,7 +79,7 @@ class LyricsController extends ChangeNotifier {
     _title = item.title;
     _artist = item.artist ?? '';
     _tint = _hashTint(item.id);
-    if (follow) {
+    if (_auto) {
       _phase = LyricsPhase.loading;
     } else {
       final known = LyricsService.instance.peekNow(item.id);
@@ -80,7 +92,7 @@ class LyricsController extends ChangeNotifier {
     }
     notifyListeners();
     _loadTint(item.id, item.artUri?.toString() ?? '');
-    if (follow) {
+    if (_auto) {
       if (_first) {
         _run(false);
       } else {
@@ -137,6 +149,7 @@ class LyricsController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    AppSettings.instance.lyricsAuto.removeListener(_onAutoChanged);
     _delay?.cancel();
     _sub?.cancel();
     _storedSub?.cancel();

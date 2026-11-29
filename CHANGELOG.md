@@ -2,6 +2,23 @@
 All notable changes to **Xtify** are recorded here, newest first.
 ---
 
+## 3.6.0 - 2026-11-28
+
+**Feature** - Settings, playlist backup and Download all on artist mixes
+
+- The bug icon at the top of Library is now a Settings button. Every setting has an (i) that explains what it does and what it costs. Copy debug info moved there, under Help.
+- Playback: choose whether the auto queue adds similar songs or songs from the same artist (the same choice as the gear next to Up next). Always load lyrics fetches the lyrics by itself whenever the lyrics card or page is on screen, so you never have to tap Show lyrics.
+- Library and Home: choose how many songs Recently played remembers (10 to 200, 30 as before), how many artist mixes Home builds (3 to 30, 15 as before) and how many songs one mix can hold (10 to 100, 50 as before). Choosing a smaller history asks first, because it removes the oldest entries. Fewer or shorter mixes never delete anything you saved: mixes are made from your listening and are rebuilt when you raise the numbers again.
+- Clear listening history is in Settings too. It removes Recently played, your artists list and the mixes made from them, and never touches playlists, favourites or downloads.
+- A history longer than 30 songs is saved twice: the newest 30 where older versions look for it, and the whole list under a new name. An older version only ever sees and trims its own 30, so going back to an older version and updating again keeps the whole list. Every save writes the whole list first and the short one second, so a stop in the middle can at worst list a song twice, never lose one. A history size that cannot be read is never used to cut the list.
+- The download folder can be changed from Settings. YouTube shows whether you are signed in, with Sign in, Sign in again and Sign out.
+- Windows: a switch turns the Discord presence off. Turning it off closes the connection to Discord and removes the activity.
+- Backup: Save a copy of Favourites and your playlists as one file and choose where it goes, and Add playlists from such a file. The file can be locked with a passphrase of at least 8 characters (PBKDF2-HMAC-SHA256 with 120,000 rounds, then the cipher the app storage uses). Adding never deletes or replaces anything: a playlist you already have keeps its name and only gets the songs it was missing. History, settings, downloads and the YouTube sign-in are never in the file, and neither is the Downloads list, because it lists files on this device. The passphrase is not saved anywhere, so a forgotten passphrase only makes that one file unreadable and never affects your playlists in Xtify.
+- Privacy and storage shows whether your data is encrypted on this device and which key storage it uses.
+- Artist mixes have a Download all button, the same one playlists have.
+- Settings are saved encrypted like the rest. Older versions ignore them and keep them. If a setting cannot be saved (saved data is locked, or the disk is full), Settings says so, and the choice then lasts only until Xtify restarts.
+- Housekeeping: the README lists lyrics and no longer says there are none, and three import paths in the search code were tidied (they pointed at the same files, so nothing changes).
+
 ## 3.5.2 - 2026-11-25
 
 **Fix** - Your data is kept when you switch between versions
