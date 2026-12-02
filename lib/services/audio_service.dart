@@ -13,6 +13,9 @@ import 'auto_queue_service.dart';
 import 'auto_queue_settings.dart';
 import 'chunked_audio_source.dart';
 import 'cookie_service.dart';
+import 'listen_tracker.dart';
+import 'taste_math.dart';
+import 'taste_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:rxdart/rxdart.dart';
 
@@ -41,6 +44,8 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
   final BehaviorSubject<List<MediaItem>> _queue = BehaviorSubject<List<MediaItem>>.seeded([]);
   int _playToken = 0;
   final AutoQueueService _autoQueue = AutoQueueService();
+  // Sees what is listened to and skipped for the taste engine.
+  final ListenTracker _listen = ListenTracker(TasteService.instance);
   final Map<String, Track> _tracksById = {};
   final Map<String, ResolvedAudioUrl> _queuedUrls = {};
   Track? _currentTrack;
@@ -106,7 +111,9 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
             debugPrint('player: ignored a stale "completed" right after a song started');
             return;
           }
+          _listen.completed();
           if (repeat.value == XtifyRepeat.one) {
+            _listen.looped();
             _player.seek(Duration.zero).then((_) => _player.play());
             return;
           }
@@ -412,6 +419,7 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> stop() async {
+    _listen.leave();
     await _player.stop();
     _sourceLoaded = false;
     stalled.value = false;
@@ -497,7 +505,10 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
           AudioUrlResolver.markWorking(
               waiting.id, AudioUrlResolver.preferredStrategy, queued);
         }
-        await playTrack(waiting, userInitiated: false, keepContext: true);
+        await playTrack(waiting,
+            userInitiated: false,
+            keepContext: true,
+            source: _preloadedSource(waiting.id));
         return;
       }
       await _player.seekToNext();
@@ -510,8 +521,16 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
     try {
       final next = await _nextTrack(seed);
       if (next == null) return;
+      final fromQueue = _userQueue.isNotEmpty && _userQueue.first.id == next.id;
+      final fromContext = !fromQueue &&
+          _contextNext(seed, !ConnectivityService.instance.online.value)?.id == next.id;
       _consumeUserHead(next);
-      await playTrack(next, userInitiated: false, keepContext: true);
+      await playTrack(next,
+          userInitiated: false,
+          keepContext: true,
+          source: fromQueue
+              ? TasteSource.queue
+              : (fromContext ? TasteSource.context : TasteSource.auto));
     } finally {
       _advancing = false;
       findingNext.value = false;
@@ -528,11 +547,12 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
     if (_context.isNotEmpty && _currentTrack != null) {
       final i = _context.indexWhere((t) => t.id == _currentTrack!.id);
       if (i > 0) {
-        await playTrack(_context[i - 1], userInitiated: false, keepContext: true);
+        await playTrack(_context[i - 1],
+            userInitiated: false, keepContext: true, source: TasteSource.chosen);
         return;
       }
     }
-    await playTrack(h[1], userInitiated: false);
+    await playTrack(h[1], userInitiated: false, source: TasteSource.chosen);
   }
 
   Future<void> clearQueue() {
@@ -550,7 +570,8 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
       {bool userInitiated = true,
       bool keepContext = false,
       Duration? startAt,
-      String? searchedFor}) async {
+      String? searchedFor,
+      TasteSource? source}) async {
     _loading++;
     _loadingSince = DateTime.now();
     try {
@@ -558,7 +579,8 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
           userInitiated: userInitiated,
           keepContext: keepContext,
           startAt: startAt,
-          searchedFor: searchedFor);
+          searchedFor: searchedFor,
+          source: source);
     } finally {
       _loading--;
     }
@@ -568,8 +590,16 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
       {required bool userInitiated,
       required bool keepContext,
       Duration? startAt,
-      String? searchedFor}) async {
+      String? searchedFor,
+      TasteSource? source}) async {
     final token = ++_playToken;
+    // The song that was playing is over now. This has to happen before the
+    // player is given the new one, because that resets the position.
+    _listen.prepare(
+      track,
+      source ?? (userInitiated ? TasteSource.chosen : TasteSource.context),
+      resume: startAt != null && _currentTrack?.id == track.id,
+    );
     _gaveUp = false;
     stalled.value = false;
     if (_preloaded != null && _preloadedFromUser) _userQueue = [_preloaded!, ..._userQueue];
@@ -717,7 +747,8 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
     }
     _context = list;
     _ctxCursorId = startTrack.id;
-    await playTrack(startTrack, keepContext: true);
+    await playTrack(startTrack,
+        keepContext: true, source: shuffle ? TasteSource.context : TasteSource.chosen);
   }
 
   int _ctxIndex(Track seed) {
@@ -749,10 +780,13 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
     final offline = !ConnectivityService.instance.online.value;
     final inContext = _contextNext(seed, offline);
     if (inContext != null) return inContext;
-    // Never the song that is playing, the one the refresh button is replacing, or
-    // one that was sent away earlier.
+    // Never the song that is playing, the one the refresh button is replacing, one
+    // that was sent away earlier, or one the person is not interested in.
     bool allowed(Track t) =>
-        t.id != seed.id && t.id != replacing?.id && !_autoQueue.isSkipped(t);
+        t.id != seed.id &&
+        t.id != replacing?.id &&
+        !_autoQueue.isSkipped(t) &&
+        !TasteService.instance.isHidden(t);
     if (offline) {
       final followed = _autoQueue.focusFor(seed);
       var saved = DownloadService.instance.items.value.values
@@ -818,6 +852,12 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
     await _autoQueueChanged();
   }
 
+  // How the waiting song came to be next: from the person's own queue, picked
+  // by the auto queue, or the next song of the playlist that is playing.
+  TasteSource _preloadedSource(String id) => _preloadedFromUser
+      ? TasteSource.queue
+      : (_autoPickId == id ? TasteSource.auto : TasteSource.context);
+
   void _consumeUserHead(Track t) {
     if (_userQueue.isNotEmpty && _userQueue.first.id == t.id) {
       _userQueue = _userQueue.sublist(1);
@@ -826,6 +866,7 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   void _started(Track t) {    
+    _listen.started();
     HistoryService.instance.add(t);    
     if (_context.any((x) => x.id == t.id)) _ctxCursorId = t.id;
     final i = _ctxIndex(t);
@@ -837,6 +878,7 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
   }  
 
   void _onPosition(Duration pos) {
+    if (_sourceLoaded) _listen.position(pos, _player.duration);
     if (_sourceLoaded && DateTime.now().difference(_lastSaved) > const Duration(seconds: 5)) {
       _savePosition(pos);
     }
@@ -943,6 +985,7 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
       if (token != _playToken || !identical(_preloaded, pick)) return true;
       debugPrint('auto-queue: "${pick.title}" sent away, "${other.title}" instead');
       _autoQueue.skip(pick);
+      TasteService.instance.rejected(pick);
       await _dropPreloaded();
       if (token != _playToken) return true;
       await _prepareNext(chosen: other);
@@ -1043,7 +1086,7 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
     final t = _userQueue[index];
     _userQueue = [..._userQueue]..removeAt(index);
     _publishQueue();
-    await playTrack(t, userInitiated: false, keepContext: true);
+    await playTrack(t, userInitiated: false, keepContext: true, source: TasteSource.queue);
   }
 
   Future<void> setShuffle(bool on) async {
@@ -1159,6 +1202,7 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
     final item = seq[index].tag as MediaItem?;    
     if (item == null || item.id == _mediaItem.valueOrNull?.id) return;    
     _lastSongStart = DateTime.now();
+    final listenSource = _preloadedSource(item.id);
     _mediaItem.add(item);    
     _preloaded = null;
     _preloadedFromUser = false;
@@ -1167,7 +1211,10 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
     if (track != null) {      
       _currentTrack = track;      
       _autoQueue.advanced(track);      
-      _started(track);    }    
+      _listen.prepare(track, listenSource, resume: false);
+      _started(track);    } else {
+      _listen.leave();
+    }
     _nextQueued = false;    
     _preparingNext = false;    
     findingNext.value = false;

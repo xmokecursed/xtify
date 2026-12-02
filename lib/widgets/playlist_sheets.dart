@@ -159,8 +159,12 @@ Future<void> showAddToPlaylistSheet(BuildContext context, Track track) async {
   );
 }
 
-Future<void> showTrackOptions(BuildContext context, Track track) {
+// [onNotInterested] adds "Not interested" to the options. The lists of
+// recommended songs pass it, so a song that does not fit can be sent away.
+Future<void> showTrackOptions(BuildContext context, Track track,
+    {VoidCallback? onNotInterested}) {
   final messenger = ScaffoldMessenger.of(context);
+  final notInterested = onNotInterested;
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true, 
@@ -329,6 +333,17 @@ Future<void> showTrackOptions(BuildContext context, Track track) {
                 );
               },
             ),
+            if (notInterested != null)
+              ListTile(
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+                leading: const Icon(Icons.thumb_down_outlined),
+                title: const Text('Not interested'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  notInterested();
+                },
+              ),
             const SizedBox(height: 8),
           ],
          ),

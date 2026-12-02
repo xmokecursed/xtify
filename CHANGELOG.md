@@ -2,6 +2,17 @@
 All notable changes to **Xtify** are recorded here, newest first.
 ---
 
+## 4.0.0 - 2026-12-02
+
+**Feature** - Recommendations that learn your taste
+
+- Xtify now learns what you like. Songs and artists you play, finish, like, download or add to a playlist earn points, and the ones you skip lose points.
+- The auto queue uses those points, so what you like comes up more and what you skip comes up less.
+- Home has two new lists: Artists you may like (artists you haven't played yet, with a mix to play) and Songs you may like.
+- Not interested on any recommended song or artist hides it, with an Undo.
+- Settings has a new Taste and recommendations section to see what Xtify learned, allow hidden things again, switch learning or the lists off, or reset it all.
+- It all stays encrypted on your device. Only song IDs are sent to YouTube Music to find similar songs.
+
 ## 3.7.0 - 2026-11-29
 
 **Feature** - Refresh button for the auto queue

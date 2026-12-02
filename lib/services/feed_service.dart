@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'secure_prefs.dart';
 import '../models/track_model.dart';
 import 'artist_mix_service.dart';
+import 'recommendation_service.dart';
 import 'track_lookup.dart';
 import 'youtube_catalog.dart';
 
@@ -55,6 +56,7 @@ class FeedService {
   Future<void> refreshAll({bool force = false}) async {
     await refreshTrending(force: force);
     await ArtistMixService.instance.refresh(force: force);
+    await RecommendationService.instance.refresh(force: force);
   }
 
   Future<void> refreshTrending({bool force = false}) async {

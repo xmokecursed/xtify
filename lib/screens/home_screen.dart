@@ -19,6 +19,7 @@ import '../widgets/media_tile.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/play_helper.dart';
 import '../widgets/recently_played.dart';
+import '../widgets/recommendation_shelves.dart';
 import '../widgets/track_carousel.dart';
 import 'artist_mix_screen.dart';
 import 'playlist_screen.dart';
@@ -121,6 +122,7 @@ class HomeScreen extends StatelessWidget {
               },
             ),
           ),
+          if (online) const RecommendationShelves(),
           const SectionSliver(title: 'Recently played', child: RecentlyPlayed()),
           SectionSliver(
             title: 'Your playlists',

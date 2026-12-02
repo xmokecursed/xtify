@@ -15,12 +15,15 @@ import '../services/debug_log.dart';
 import '../services/download_service.dart';
 import '../services/history_service.dart';
 import '../services/playlist_service.dart';
+import '../services/recommendation_service.dart';
+import '../services/taste_service.dart';
 import '../services/update_service.dart' show versionFromPubspec;
 import '../services/vault.dart';
 import '../theme/app_theme.dart';
 import '../widgets/download_widgets.dart' show showDownloadFolderSheet;
 import '../widgets/player_sheet.dart';
 import '../widgets/settings_widgets.dart';
+import 'taste_screen.dart';
 import 'youtube_login_screen.dart';
 
 // What every setting does and what it costs, shown by the (i) next to it.
@@ -39,6 +42,40 @@ const String _infoLyrics =
     'Cost: one small request to lrclib.net for each song shown. It receives the '
     'title, artist and length of the song, and your IP address like any website does. '
     'Lyrics that are already saved are used first.';
+
+const String _infoLearn =
+    'Xtify notes what you play, skip, like, download and add to playlists, and gives '
+    'songs and artists points for it. Listening, liking and downloading add points, '
+    'skipping takes points away, and old points fade over weeks, so it follows your '
+    'taste as it changes. The auto queue uses the points to pick songs you are more '
+    'likely to enjoy, and the suggestions on Home are made from them. '
+    'Cost: nothing you will notice. A small list of points is saved encrypted on this '
+    'device and is never sent anywhere. Turning this off keeps what was learned but '
+    'stops adding to it and stops using it for the auto queue. Not interested keeps '
+    'working either way.';
+
+const String _infoRecs =
+    'Shows Artists you may like and Songs you may like on Home: artists and songs that '
+    'are close to what you play but that you have not played yet. Not interested on a '
+    'suggestion removes it, and it is not suggested again. '
+    'Cost: new lists are made at most every 12 hours, or once an hour after you add '
+    'or remove songs in your library. Each time Xtify asks YouTube Music for songs '
+    'similar to at most 6 of the songs you like most, and reuses what it found for 14 '
+    'days. Only the song IDs are sent, like when you play a song, and nothing about '
+    'your points. Turning this off hides the lists and stops those requests.';
+
+const String _infoTaste =
+    'Shows what Xtify has learned: the artists and songs with the most points, what '
+    'comes up less often, and the songs and artists you said you are not interested in. '
+    'You can allow those again there.';
+
+const String _infoResetTaste =
+    'Forgets the points Xtify collected from your plays and skips, and the songs and '
+    'artists you said you are not interested in. The suggestions on Home are made '
+    'again. Favourites, playlists, downloads and your listening history are not '
+    'touched, and clearing the listening history does not clear this. Songs you liked, '
+    'downloaded or put in playlists still count, because that is read from your '
+    'library. It cannot be undone.';
 
 const String _infoHistory =
     'How many songs Recently played remembers. The artist mixes on Home start from '
@@ -85,8 +122,8 @@ const String _infoDiscord =
 
 const String _infoSave =
     'Saves Favourites and your playlists as one file, and you choose where it goes. '
-    'Only the song lists are saved, never the downloaded files, history, settings or '
-    'your YouTube sign-in. Lock the file with a passphrase to keep it private: a file '
+    'Only the song lists are saved, never the downloaded files, history, taste points, '
+    'settings or your YouTube sign-in. Lock the file with a passphrase to keep it private: a file '
     'without one is plain text that any program can read. If you forget the passphrase, '
     'that file cannot be opened, but your playlists in Xtify are not affected.';
 
@@ -208,6 +245,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
     await HistoryService.instance.fit();
+  }
+
+  Future<void> _resetTaste() async {
+    final taste = TasteService.instance;
+    if (taste.locked) {
+      _say('A newer version of Xtify saved this data, so this version leaves it alone.');
+      return;
+    }
+    final ok = await _confirm(
+      title: 'Reset your taste profile?',
+      message: 'Xtify forgets the points it collected from your plays and skips, and '
+          'the songs and artists you said you are not interested in. The suggestions '
+          'on Home are made again. Favourites, playlists, downloads and your listening '
+          'history are not touched, and songs you liked or downloaded still count. '
+          'This cannot be undone.',
+      action: 'Reset',
+    );
+    if (!ok || !mounted) return;
+    if (!await taste.reset()) {
+      _say('Could not reset it right now. Nothing was changed.');
+      return;
+    }
+    await RecommendationService.instance.reset();
+    RecommendationService.instance.maybeRefresh();
+    _say('Taste profile reset.');
   }
 
   Future<void> _clearHistory() async {
@@ -447,6 +509,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _taste() {
+    return SettingsGroup(
+      title: 'Taste and recommendations',
+      children: [
+        ValueListenableBuilder<bool>(
+          valueListenable: _s.learnTaste,
+          builder: (context, on, _) => SettingSwitchRow(
+            title: 'Learn from what I play',
+            subtitle: 'Plays, skips, likes and downloads shape what Xtify picks.',
+            info: _infoLearn,
+            value: on,
+            onChanged: (value) => _remember(_s.setLearnTaste(value)),
+          ),
+        ),
+        ValueListenableBuilder<bool>(
+          valueListenable: _s.recommendations,
+          builder: (context, on, _) => SettingSwitchRow(
+            title: 'Recommendations on Home',
+            subtitle: 'Artists and songs you may like.',
+            info: _infoRecs,
+            value: on,
+            onChanged: (value) {
+              _remember(_s.setRecommendations(value));
+              if (value) RecommendationService.instance.maybeRefresh();
+            },
+          ),
+        ),
+        SettingRow(
+          title: 'Your taste',
+          subtitle: 'What Xtify learned, and what you are not interested in.',
+          info: _infoTaste,
+          trailing: const Padding(
+            padding: EdgeInsets.only(right: 8),
+            child: Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+          ),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const TasteScreen()),
+          ),
+        ),
+        SettingRow(
+          title: 'Reset taste profile',
+          subtitle: 'Forget the points from your plays and skips.',
+          info: _infoResetTaste,
+          trailing: const Padding(
+            padding: EdgeInsets.only(right: 8),
+            child: Icon(Icons.delete_outline_rounded, color: AppColors.textSecondary),
+          ),
+          onTap: _resetTaste,
+        ),
+      ],
+    );
+  }
+
   Widget _library() {
     final history = HistoryService.instance;
     return SettingsGroup(
@@ -681,6 +797,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     _playback(),
                     _library(),
+                    _taste(),
                     _downloads(),
                     _youtube(),
                     if (isDesktopPlatform) _desktop(),

@@ -4,6 +4,8 @@ import '../models/track_model.dart';
 import 'artist_credit.dart';
 import 'auto_queue_settings.dart';
 import 'history_service.dart';
+import 'taste_math.dart';
+import 'taste_service.dart';
 import 'youtube_catalog.dart';
 
 class _Candidate {
@@ -49,6 +51,10 @@ class AutoQueueService {
     r'\b(cover|karaoke|reaction|tutorial|nightcore|slowed|sped up|8d)\b',
     caseSensitive: false,
   );
+
+  // True for a real song: not a cover or karaoke version, and not too short or
+  // too long. The recommendations use the same rule.
+  static bool fits(Track t) => _fits(t);
 
   static String cleanTitle(String s) {
     var t = s;
@@ -453,14 +459,44 @@ class AutoQueueService {
       ..addAll(kept.map((t) => _titleKey(t.title)));
   }
 
+  // The place in the pool of the song to take next. Without learning it is a
+  // random one of the first five, as it always was. With learning, songs by
+  // artists you like come up more often, and songs you skipped, sent away or
+  // said you are not interested in come up less or not at all. The best
+  // matches are listed first and still count the most.
+  int _pickIndex() {
+    final fallback = _rng.nextInt(min(_pool.length, 5));
+    final taste = TasteService.instance;
+    if (!taste.learning) return fallback;
+    var count = min(_pool.length, 20);
+    var i = TasteMath.pickIndex(_weights(taste, count), _rng.nextDouble());
+    if (i < 0 && _pool.length > count) {
+      count = _pool.length;
+      i = TasteMath.pickIndex(_weights(taste, count), _rng.nextDouble());
+    }
+    return i < 0 ? fallback : i;
+  }
+
+  List<double> _weights(TasteService taste, int count) {
+    final out = <double>[];
+    for (var i = 0; i < count; i++) {
+      final t = _pool[i].ready;
+      out.add(t == null ? 0.0 : taste.queueWeight(t, i));
+    }
+    return out;
+  }
+
   Future<Track?> _choose() async {
     var tries = 0;
     while (_pool.isNotEmpty && tries < 5) {
-      final c = _pool.removeAt(_rng.nextInt(min(_pool.length, 5)));
+      final c = _pool.removeAt(_pickIndex());
       if (_usedKeys.contains(c.key) || _playedTitles.contains(_titleKey(c.name))) continue;
       tries++;
       final t = c.ready;
       if (t == null || _usedIds.contains(t.id) || _skippedIds.contains(t.id)) continue;
+      // A song or artist the person said they are not interested in is never
+      // added, whether learning is on or not.
+      if (TasteService.instance.isHidden(t)) continue;
       if (t.artist.trim().isEmpty) {
         debugPrint('auto-queue: skipped "${c.name}" (${t.id}): no artist');
         continue;

@@ -16,6 +16,8 @@ class AppSettings {
   static const String _historyKey = 'set_history_max';
   static const String _mixCountKey = 'set_mix_count';
   static const String _mixSongsKey = 'set_mix_songs';
+  static const String _learnKey = 'set_taste_learn';
+  static const String _recsKey = 'set_taste_recs';
 
   static const int _historyMin = 5;
   static const int _historyMax = 1000;
@@ -33,6 +35,11 @@ class AppSettings {
   final ValueNotifier<int> mixCount = ValueNotifier<int>(defaultMixCount);
   final ValueNotifier<int> mixSongs = ValueNotifier<int>(defaultMixSongs);
 
+  // Learning from what is played, skipped, liked and downloaded, and the
+  // recommendations on Home. Both are on unless the person turns them off.
+  final ValueNotifier<bool> learnTaste = ValueNotifier<bool>(true);
+  final ValueNotifier<bool> recommendations = ValueNotifier<bool>(true);
+
   bool _historySizeKnown = false;
 
   // False until the saved history size was read, or was never saved. While it
@@ -45,6 +52,8 @@ class AppSettings {
       final prefs = await SecurePrefs.getInstance();
       discordPresence.value = prefs.getBool(_discordKey) ?? true;
       lyricsAuto.value = prefs.getBool(_lyricsKey) ?? false;
+      learnTaste.value = prefs.getBool(_learnKey) ?? true;
+      recommendations.value = prefs.getBool(_recsKey) ?? true;
       mixCount.value = _number(prefs, _mixCountKey, defaultMixCount, 1, 50);
       mixSongs.value = _number(prefs, _mixSongsKey, defaultMixSongs, 5, 200);
       historySize.value =
@@ -71,6 +80,16 @@ class AppSettings {
   Future<bool> setLyricsAuto(bool on) {
     lyricsAuto.value = on;
     return _saveBool(_lyricsKey, on);
+  }
+
+  Future<bool> setLearnTaste(bool on) {
+    learnTaste.value = on;
+    return _saveBool(_learnKey, on);
+  }
+
+  Future<bool> setRecommendations(bool on) {
+    recommendations.value = on;
+    return _saveBool(_recsKey, on);
   }
 
   Future<bool> setMixCount(int count) {

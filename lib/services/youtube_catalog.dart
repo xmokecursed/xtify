@@ -227,6 +227,15 @@ class YouTubeCatalog {
     return out.length > limit ? out.sublist(0, limit) : out;
   }
 
+  // The songs YouTube Music lists as similar to a song (its radio), best match
+  // first. The recommendations on Home are made from these lists.
+  static Future<List<Track>> radio(String videoId, {int limit = 40}) async {
+    if (!_idRe.hasMatch(videoId)) return const <Track>[];
+    final rows = await _radio(videoId);
+    final out = <Track>[for (final r in rows) r.track];
+    return out.length > limit ? out.sublist(0, limit) : out;
+  }
+
   static Future<List<Track>> similar(
     String videoId, {
     String query = '',

@@ -14,11 +14,16 @@ class TrackCarousel extends StatelessWidget {
   final bool loading;
   final String emptyText;
 
+  // When it is given, the options of every song also offer "Not interested",
+  // which calls this with that song.
+  final void Function(Track track)? onNotInterested;
+
   const TrackCarousel({
     super.key,
     required this.tracks,
     required this.emptyText,
     this.loading = false,
+    this.onNotInterested,
   });
 
   @override
@@ -42,15 +47,17 @@ class TrackCarousel extends StatelessWidget {
   }
 
   Widget _tile(BuildContext context, Track t) {
+    final away = onNotInterested;
+    final VoidCallback? notInterested = away == null ? null : () => away(t);
     return MediaTile(
       title: t.title,
       subtitle: t.artist,
       imageUrl: t.imageUrl,
       onTap: () => playTrackWithFeedback(context, t),
       onPlay: () => playTrackWithFeedback(context, t),
-      onLongPress: () => showTrackOptions(context, t),
+      onLongPress: () => showTrackOptions(context, t, onNotInterested: notInterested),
       badge: GestureDetector(
-        onTap: () => showTrackOptions(context, t),
+        onTap: () => showTrackOptions(context, t, onNotInterested: notInterested),
         child: Container(
           padding: const EdgeInsets.all(4),
           decoration: const BoxDecoration(
