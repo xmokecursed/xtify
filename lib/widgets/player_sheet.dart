@@ -40,6 +40,11 @@ class _PlayerSheetState extends State<PlayerSheet> {
   final ValueNotifier<double> _extent = ValueNotifier<double>(_collapsedFraction);
   final DraggableScrollableController _ctl = DraggableScrollableController();
 
+  // The list inside the sheet. The small bar and the big player live in this
+  // one list, so it has to be back at the top whenever the sheet is down.
+  ScrollController? _scroll;
+  bool _rewindQueued = false;
+
   late final Stream<Duration> _position = AudioService.position;
 
   @override
@@ -47,6 +52,25 @@ class _PlayerSheetState extends State<PlayerSheet> {
     _extent.dispose();
     _ctl.dispose();
     super.dispose();
+  }
+
+  bool get _down => _extent.value <= _collapsedFraction + kPlayerSettle;
+
+  // Puts the list back at the top once the sheet is down. If the big player was
+  // scrolled before the sheet went down (the back button does that), the small
+  // bar would show the invisible middle of the big player: blank, and a drag on
+  // it would scroll that list instead of opening the sheet.
+  void _queueRewind() {
+    if (_rewindQueued) return;
+    _rewindQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _rewindQueued = false;
+      if (!mounted || !_down) return;
+      final list = _scroll;
+      if (list == null || !list.hasClients || list.offset <= 0) return;
+      list.jumpTo(0);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   void _expand() {
@@ -90,9 +114,17 @@ class _PlayerSheetState extends State<PlayerSheet> {
         NotificationListener<DraggableScrollableNotification>(
           onNotification: (n) {
             _extent.value = n.extent;
+            if (_down) _queueRewind();
             return false;
           },
-          child: _sheet(context),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (n) {
+              // Nothing should be scrolled while the sheet is down.
+              if (n.depth == 0 && n.metrics.pixels > 0 && _down) _queueRewind();
+              return false;
+            },
+            child: _sheet(context),
+          ),
         ),
         Positioned.fill(
           child: Column(
@@ -145,6 +177,7 @@ class _PlayerSheetState extends State<PlayerSheet> {
       snap: true,
       snapSizes: const [_collapsedFraction, _expandedFraction],
       builder: (context, scrollController) {
+        _scroll = scrollController;
         const radius = BorderRadius.vertical(top: Radius.circular(AppRadius.sheet));
         return ClipRRect(
           borderRadius: radius,

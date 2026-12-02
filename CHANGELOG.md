@@ -2,6 +2,13 @@
 All notable changes to **Xtify** are recorded here, newest first.
 ---
 
+## 4.0.1 - 2026-12-02
+
+**Fix** - Player bar no longer goes blank after closing the player
+
+- Fixed the player bar turning blank and ignoring taps after you scrolled the big player and then closed it, for example with the back button.
+- The big player now always goes back to the top when it is closed, so the bar is ready again straight away.
+
 ## 4.0.0 - 2026-12-02
 
 **Feature** - Recommendations that learn your taste
