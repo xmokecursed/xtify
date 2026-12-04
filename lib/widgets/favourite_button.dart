@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../models/playlist_model.dart';
 import '../models/track_model.dart';
 import '../services/playlist_service.dart';
+import '../theme/app_theme.dart';
 
 class FavouriteButton extends StatelessWidget {
   final Track track;
@@ -18,8 +19,8 @@ class FavouriteButton extends StatelessWidget {
       builder: (context, _, _) {
         final fav = PlaylistService.instance.isFavourite(track.id);
         return IconButton(
-          visualDensity: VisualDensity.compact,
-          tooltip: fav ? 'Remove from Favourites' : 'Add to Favourites',
+          visualDensity: kSongButtonDensity,
+          tooltip: fav ? 'Remove ${track.title} from Favourites' : 'Add ${track.title} to Favourites',
           icon: AnimatedSwitcher(
             duration: const Duration(milliseconds: 260),
             switchInCurve: Curves.elasticOut,
@@ -32,7 +33,7 @@ class FavouriteButton extends StatelessWidget {
               size: size,
             ),
           ),
-          color: Colors.white,
+          color: fav ? context.accent.text : Colors.white,
           onPressed: () async {
             HapticFeedback.selectionClick();
             final nowFav = await PlaylistService.instance.toggleFavourite(track);

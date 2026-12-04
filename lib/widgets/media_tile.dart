@@ -134,7 +134,7 @@ class MediaTile extends StatelessWidget {
                       circular: circular,
                       fallbackIcon: fallbackIcon,
                     ),
-                    if (badge != null) Positioned(right: 6, top: 6, child: badge!),
+                    if (badge != null) Positioned(right: 0, top: 0, child: badge!),
                     if (onPlay != null)
                       Positioned(
                         right: 8,
@@ -144,27 +144,33 @@ class MediaTile extends StatelessWidget {
                           child: AnimatedOpacity(
                             opacity: hovered ? 1 : 0,
                             duration: const Duration(milliseconds: 150),
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
+                            child: Semantics(
+                              button: true,
+                              label: 'Play $title',
+                              excludeSemantics: true,
                               onTap: onPlay,
-                              child: Container(
-                                width: 44,
-                                height: 44,
-                                decoration: const BoxDecoration(
-                                  color: Colors.white,
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Color(0x66000000),
-                                      blurRadius: 12,
-                                      offset: Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: const Icon(
-                                  Icons.play_arrow_rounded,
-                                  color: Colors.black,
-                                  size: 28,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: onPlay,
+                                child: Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: context.accent.fill,
+                                    shape: BoxShape.circle,
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x66000000),
+                                        blurRadius: 12,
+                                        offset: Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Icon(
+                                    Icons.play_arrow_rounded,
+                                    color: context.accent.onFill,
+                                    size: 28,
+                                  ),
                                 ),
                               ),
                             ),
@@ -236,7 +242,7 @@ class MediaTile extends StatelessWidget {
                   circular: circular,
                   fallbackIcon: fallbackIcon,
                 ),
-                if (badge != null) Positioned(right: 6, bottom: 6, child: badge!),
+                if (badge != null) Positioned(right: 0, bottom: 0, child: badge!),
               ],
             ),
             const SizedBox(height: 10),

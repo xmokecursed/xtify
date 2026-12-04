@@ -11,9 +11,6 @@ import 'layout.dart';
 import 'media_tile.dart';
 import 'track_carousel.dart';
 
-// "Not interested" for a recommended song. It leaves the list at once and is
-// not suggested again, and the auto queue does not pick it either. The person
-// can take it back for a few seconds, or later in Settings > Your taste.
 void dismissRecommendedSong(ScaffoldMessengerState messenger, RecSong song) {
   final undo = RecommendationService.instance.dismissSong(song);
   _announce(messenger, 'Got it. Xtify will not suggest this song again.', undo);
@@ -39,9 +36,6 @@ void _announce(ScaffoldMessengerState messenger, String text, VoidCallback? undo
   ));
 }
 
-// The two lists on Home: artists the person has not played that fit their
-// taste, and songs that fit it. The lists are made by RecommendationService;
-// this only shows them and tells the service when Home is on screen.
 class RecommendationShelves extends StatefulWidget {
   const RecommendationShelves({super.key});
 
@@ -58,8 +52,6 @@ class _RecommendationShelvesState extends State<RecommendationShelves> {
     _recs.loading.addListener(_onLoading);
     AppNav.instance.tab.addListener(_onTab);
     AppSettings.instance.recommendations.addListener(_onSetting);
-    // Not while the page is being built: starting a refresh changes state that
-    // other widgets listen to.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _visit();
     });
@@ -75,8 +67,6 @@ class _RecommendationShelvesState extends State<RecommendationShelves> {
 
   bool get _onHome => AppNav.instance.tab.value == AppNav.homeTab;
 
-  // Home is on screen: bring the lists up to date when they are old, and note
-  // that these lists had their chance to be seen.
   void _visit() {
     if (!AppSettings.instance.recommendations.value) return;
     _recs.maybeRefresh();
@@ -87,7 +77,6 @@ class _RecommendationShelvesState extends State<RecommendationShelves> {
     if (_onHome) _visit();
   }
 
-  // New lists have just been made while Home is open.
   void _onLoading() {
     if (!_recs.loading.value && _onHome && AppSettings.instance.recommendations.value) {
       _recs.markSeen();
@@ -129,74 +118,76 @@ class _RecommendationShelvesState extends State<RecommendationShelves> {
     return showModalBottomSheet<void>(
       context: context,
       builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.screen, 20, AppSpacing.screen, 12),
-              child: Row(
-                children: [
-                  ArtImage(
-                    url: artist.imageUrl,
-                    size: 52,
-                    circular: true,
-                    fallbackIcon: Icons.person,
-                  ),
-                  const SizedBox(width: AppSpacing.gap),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          artist.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          artist.reason,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                        ),
-                      ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.screen, 20, AppSpacing.screen, 12),
+                child: Row(
+                  children: [
+                    ArtImage(
+                      url: artist.imageUrl,
+                      size: 52,
+                      circular: true,
+                      fallbackIcon: Icons.person,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: AppSpacing.gap),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            artist.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            artist.reason,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const Divider(),
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-              leading: const Icon(Icons.play_arrow_rounded),
-              title: const Text('Play a mix'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                if (context.mounted) _play(context, artist);
-              },
-            ),
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-              leading: const Icon(Icons.person_outline_rounded),
-              title: const Text('Open artist'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                if (context.mounted) _open(context, artist);
-              },
-            ),
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-              leading: const Icon(Icons.thumb_down_outlined),
-              title: const Text('Not interested'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                dismissRecommendedArtist(messenger, artist);
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
+              const Divider(),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+                leading: const Icon(Icons.play_arrow_rounded),
+                title: const Text('Play a mix'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  if (context.mounted) _play(context, artist);
+                },
+              ),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+                leading: const Icon(Icons.person_outline_rounded),
+                title: const Text('Open artist'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  if (context.mounted) _open(context, artist);
+                },
+              ),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+                leading: const Icon(Icons.thumb_down_outlined),
+                title: const Text('Not interested'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  dismissRecommendedArtist(messenger, artist);
+                },
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -289,7 +280,6 @@ class _RecommendationShelvesState extends State<RecommendationShelves> {
   }
 }
 
-// The same layout as SectionSliver, for use inside one box.
 class _Section extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -333,7 +323,11 @@ class _Busy extends StatelessWidget {
         width: 16,
         height: 16,
         child: busy
-            ? const CircularProgressIndicator(strokeWidth: 2, color: Colors.white70)
+            ? const CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white70,
+                semanticsLabel: 'Loading suggestions',
+              )
             : null,
       ),
     );

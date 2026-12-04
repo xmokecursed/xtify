@@ -43,7 +43,7 @@ class _LyricsSectionState extends State<LyricsSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: 40,
+          height: 48,
           child: Row(
             children: [
               Expanded(
@@ -67,7 +67,7 @@ class _LyricsSectionState extends State<LyricsSection> {
                   return IconButton(
                     tooltip: isDesktopPlatform ? 'Full screen (L)' : 'Full screen',
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                    constraints: const BoxConstraints.tightFor(width: 48, height: 48),
                     icon: const Icon(
                       Icons.fullscreen_rounded,
                       size: 24,
@@ -286,21 +286,22 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = context.accent;
     return Pressable(
       focusRadius: 20,
       debounce: const Duration(milliseconds: 250),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         decoration: BoxDecoration(
-          color: filled ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
+          color: filled ? accent.fill : Colors.transparent,
+          borderRadius: BorderRadius.circular(22),
           border: filled ? null : Border.all(color: Colors.white38),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: filled ? Colors.black : Colors.white,
+            color: filled ? accent.onFill : Colors.white,
             fontSize: 14,
             fontWeight: FontWeight.w700,
           ),

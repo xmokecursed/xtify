@@ -66,13 +66,6 @@ class SecurePrefs {
     return prefs;
   }
 
-  // Settings and history that an older version of Xtify kept in the plain
-  // settings store. The first time they are moved here. After that, anything
-  // found there was written later by an older version (after going back to
-  // it), so it is joined with what is saved here instead of being left behind
-  // or thrown away. Each plain copy is removed as soon as its joined value is
-  // saved, so a key that cannot be saved right now never makes the others be
-  // joined a second time at the next start (that would count plays twice).
   Future<void> _moveOldValues() async {
     final vault = Vault.instance;
     if (!vault.canWrite) return;
@@ -86,7 +79,6 @@ class SecurePrefs {
       final next = have == null ? value : _join(key, have, value, newer: movedBefore);
       if (!_same(next, have)) {
         if (!await _save(key, next)) {
-          // It stays where it is and is tried again at the next start.
           complete = false;
           continue;
         }
@@ -101,10 +93,6 @@ class SecurePrefs {
     if (!movedBefore) await vault.writeText(_doneName, '1');
   }
 
-  // [have] is what is saved, [older] what an older version left in the plain
-  // store. Lists are joined. Any other value is a single choice, and the older
-  // one was set last, except during the very first move, where what is saved
-  // is kept.
   static Object _join(String key, Object have, Object older, {required bool newer}) {
     if (have is List && older is List) {
       final a = [for (final e in have) '$e'];
@@ -137,8 +125,6 @@ class SecurePrefs {
 
   bool containsKey(String key) => _values.containsKey(key);
 
-  // True when a value is saved under this name but could not be read, so what
-  // the app uses for it is only a default and not what the person chose.
   bool isUnreadable(String key) => _onDisk.contains(key) && !_values.containsKey(key);
 
   String? getString(String key) {

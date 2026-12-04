@@ -64,15 +64,17 @@ class QueueScreen extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: 'Remove',
+                          tooltip: 'Remove ${t.title} from the queue',
                           icon: const Icon(Icons.close, size: 20),
                           onPressed: () => handler.removeFromQueue(i),
                         ),
-                        ReorderableDragStartListener(
-                          index: i,
-                          child: const Padding(
-                            padding: EdgeInsets.all(12),
-                            child: Icon(Icons.drag_handle, color: Colors.white54),
+                        ExcludeSemantics(
+                          child: ReorderableDragStartListener(
+                            index: i,
+                            child: const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: Icon(Icons.drag_handle, color: Colors.white54),
+                            ),
                           ),
                         ),
                       ],
@@ -128,7 +130,11 @@ class _NowPlaying extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-                trailing: const Icon(Icons.graphic_eq, color: Colors.white),
+                trailing: Icon(
+                  Icons.graphic_eq,
+                  color: context.accent.text,
+                  semanticLabel: 'Playing now',
+                ),
               ),
             const Padding(
               padding: EdgeInsets.fromLTRB(AppSpacing.screen, 12, AppSpacing.screen, 4),

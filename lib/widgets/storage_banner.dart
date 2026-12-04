@@ -2,10 +2,6 @@ import 'package:flutter/material.dart';
 import '../services/vault.dart';
 import '../theme/app_theme.dart';
 
-// Shown only when Xtify left some saved data untouched: its key could not
-// unlock it, a newer version of Xtify wrote it, or it could not be read.
-// Nothing is deleted in any of these cases, so nobody has to wonder where
-// their playlists went.
 class StorageBanner extends StatefulWidget {
   const StorageBanner({super.key});
 
@@ -14,8 +10,6 @@ class StorageBanner extends StatefulWidget {
 }
 
 class _StorageBannerState extends State<StorageBanner> {
-  // After Start fresh the old data is already set aside, and there is nothing
-  // left to explain until Xtify is opened again.
   bool get _locked =>
       !Vault.instance.startedFresh && Vault.instance.state == VaultState.locked;
 

@@ -16,8 +16,6 @@ namespace {
 
 constexpr size_t kMaxInput = 4096;
 
-// "xtify-vault-v1". Mixed into the protection so that another program's DPAPI
-// blob is not accepted as ours.
 const BYTE kEntropy[] = {0x78, 0x74, 0x69, 0x66, 0x79, 0x2d, 0x76,
                          0x61, 0x75, 0x6c, 0x74, 0x2d, 0x76, 0x31};
 
@@ -56,7 +54,7 @@ bool Unprotect(const std::vector<uint8_t>& sealed, std::vector<uint8_t>* out,
   return true;
 }
 
-}  // namespace
+}
 
 VaultChannel::VaultChannel(flutter::BinaryMessenger* messenger)
     : channel_(std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(

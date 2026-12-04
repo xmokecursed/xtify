@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../models/track_model.dart';
 import '../services/connectivity_service.dart';
@@ -14,8 +15,6 @@ class TrackCarousel extends StatelessWidget {
   final bool loading;
   final String emptyText;
 
-  // When it is given, the options of every song also offer "Not interested",
-  // which calls this with that song.
   final void Function(Track track)? onNotInterested;
 
   const TrackCarousel({
@@ -56,15 +55,45 @@ class TrackCarousel extends StatelessWidget {
       onTap: () => playTrackWithFeedback(context, t),
       onPlay: () => playTrackWithFeedback(context, t),
       onLongPress: () => showTrackOptions(context, t, onNotInterested: notInterested),
-      badge: GestureDetector(
+      badge: _MoreBadge(
+        label: 'More options for ${t.title}',
         onTap: () => showTrackOptions(context, t, onNotInterested: notInterested),
-        child: Container(
-          padding: const EdgeInsets.all(4),
-          decoration: const BoxDecoration(
-            color: Colors.black54,
-            shape: BoxShape.circle,
+      ),
+    );
+  }
+}
+
+class _MoreBadge extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _MoreBadge({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: const SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.black54,
+                shape: BoxShape.circle,
+              ),
+              child: Padding(
+                padding: EdgeInsets.all(4),
+                child: Icon(Icons.more_horiz, size: 18, color: Colors.white),
+              ),
+            ),
           ),
-          child: const Icon(Icons.more_horiz, size: 18, color: Colors.white),
         ),
       ),
     );
@@ -96,12 +125,16 @@ class TrackGrid extends StatelessWidget {
           const gap = 12.0;
           final columns = (c.maxWidth / 360).floor().clamp(1, 4).toInt();
           final width = (c.maxWidth - gap * (columns - 1)) / columns;
+          final height = math.max(
+            64.0,
+            MediaQuery.textScalerOf(context).scale(40) + 16,
+          );
           return Wrap(
             spacing: gap,
             runSpacing: gap,
             children: [
               for (final t in shown)
-                SizedBox(width: width, height: 64, child: _GridCard(track: t)),
+                SizedBox(width: width, height: height, child: _GridCard(track: t)),
             ],
           );
         },

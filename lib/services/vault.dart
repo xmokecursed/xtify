@@ -41,26 +41,18 @@ class Vault {
   final Set<String> _verified = <String>{};
   bool _startedFresh = false;
 
-  // Things the user should know about. The notice at the top of the app shows them.
   final ValueNotifier<List<String>> notices = ValueNotifier<List<String>>(const <String>[]);
 
-  // The saved items that a newer version of Xtify wrote. They are left as they are.
   List<String> get newerItems => List<String>.unmodifiable(_newer);
 
   VaultState get state => _state;
 
   bool get canWrite => _state == VaultState.on || _state == VaultState.off;
 
-  // True when the vault is locked and the key storage said clearly that the
-  // saved key can never be opened again. Only then is startFresh offered.
   bool get canStartFresh => _state == VaultState.locked && _keyGone;
 
-  // True after startFresh moved the old files aside. The new key is made the
-  // next time Xtify starts, so until then nothing can be saved.
   bool get startedFresh => _startedFresh;
 
-  // A saved item that this run must not change: a newer version wrote it, or
-  // it could not be read, so what the app holds in memory may not be all of it.
   bool _refuses(String name) => _newer.contains(name) || _blocked.contains(name);
 
   String get summary => switch (_state) {
@@ -70,9 +62,6 @@ class Vault {
         VaultState.starting => 'starting',
       };
 
-  // For data that is written one line at a time and has to reach the disk at
-  // once, like the logs. The key is already in memory, so these never wait.
-  // sealRecord throws when the vault has no key, so check state == on first.
   Uint8List sealRecord(Uint8List plain) {
     final box = _box;
     if (box == null) throw StateError('the vault has no key');
@@ -119,8 +108,6 @@ class Vault {
         return;
       }
       if (await _hasData(dir)) {
-        // Nothing is moved, deleted or replaced here. The data opens again as
-        // soon as the key does, and only the user can decide to start over.
         _state = VaultState.locked;
         _keyGone = result.clear;
         _detail = result.clear
@@ -129,20 +116,12 @@ class Vault {
         return;
       }
       if (!result.clear) {
-        // There is no encrypted data yet, but the key may open again (the key
-        // storage was busy, or another version of Xtify wrote the key). It
-        // stays where it is and this run keeps its data in plain files, which
-        // the next run takes over once the key opens.
         _state = VaultState.off;
         _detail = 'the saved key could not be opened this time, it was kept: $_detail';
         return;
       }
-      // No encrypted data, only a key that can never be opened again: there is
-      // nothing to lose. Only the key is set aside, plain data of an older run stays.
       await _setAside(dir, keyOnly: true);
     } else if (await _hasData(dir)) {
-      // Encrypted data but no key file. A new key would cut the data off for
-      // good, so nothing is created and the user decides.
       _state = VaultState.locked;
       _keyGone = true;
       _detail = 'the saved key file is missing, nothing was changed';
@@ -199,13 +178,7 @@ class Vault {
   Future<T?> _call<T>(String method, [Object? arguments]) =>
       _channel.invokeMethod<T>(method, arguments).timeout(_callTimeout);
 
-  // [clear] says whether the key storage gave a clear verdict that the saved
-  // key can never be opened again (it lost the key, or the saved key is
-  // damaged). Anything else, like a busy key storage or no answer in time, may
-  // pass by itself and is retried at the next start.
   Future<({Uint8List? key, bool clear})> _unwrapStored(Uint8List stored, int provider) async {
-    // A key file of another version or another key storage is not damaged, so
-    // it never counts as a clear verdict and Start fresh is not offered for it.
     final ours = stored.length >= 4 && stored[0] == _keyMagic[0] && stored[1] == _keyMagic[1];
     if (ours && stored[2] != _keyMagic[2]) {
       _detail = 'the saved key was written by a newer version of Xtify';
@@ -240,16 +213,12 @@ class Vault {
     return (key: null, clear: false);
   }
 
-  // Version 3.5.0 counted failed starts in these two files. They are not used any more.
   Future<void> _dropCounters(Directory dir) async {
     for (final name in const ['key.fail', 'key.slow']) {
       await _remove(File(_join(dir, name)));
     }
   }
 
-  // Only for a locked vault whose key is gone, and only after the user has
-  // confirmed. Nothing is deleted: every saved file moves into a lost-<time>
-  // folder, and the next start begins with a new key.
   Future<bool> startFresh() async {
     await init();
     final dir = _dir;
@@ -280,8 +249,6 @@ class Vault {
     }
   }
 
-  // When the folder cannot be listed, it is not known that nothing is in it, so
-  // this says yes: a folder that might hold data is never treated as empty.
   Future<bool> _hasData(Directory dir) async {
     try {
       await for (final entity in dir.list(followLinks: false)) {
@@ -356,8 +323,6 @@ class Vault {
     _check(name);
     if (_refuses(name)) return;
     await _queue<void>(name, () async {
-      // An item this run has not read could have been written by a newer
-      // version, and that one is never deleted.
       if (_box != null &&
           !_verified.contains(name) &&
           await _holdsOtherVersion(File(_join(dir, '$name.xv')))) {
@@ -392,12 +357,6 @@ class Vault {
     return found.toList();
   }
 
-  // Reads a saved item. [legacy] is the plain file that older versions of
-  // Xtify kept in its place. It is never just deleted: when the item does not
-  // exist yet the plain file becomes the item, and when it does (an older
-  // version was used after an update, then the new one again) [merge] joins
-  // the two so the changes of both survive. A copy that cannot be merged is
-  // kept under a name of its own before the plain file is wiped.
   Future<String?> readTextOrMove(
     String name,
     File legacy, {
@@ -410,7 +369,6 @@ class Vault {
         if (!await file.exists()) continue;
         text = await _takeOlder(name, file, text, isValid, merge);
       } catch (e) {
-        // The plain file stays where it is and is taken over at the next start.
         debugPrint('vault: could not take over ${file.uri.pathSegments.last}: $e');
       }
     }
@@ -497,8 +455,6 @@ class Vault {
       if (present) {
         final raw = await _readBytes(main);
         if (_box != null && VaultCrypto.isOtherVersion(raw)) {
-          // Not damaged, just written by a newer Xtify. Nothing is renamed or
-          // replaced, and no older copy is shown in its place.
           _keepNewer(name);
           return null;
         }
@@ -523,9 +479,6 @@ class Vault {
       }
       if (_box != null) return await _adoptPlain(dir, name);
     } catch (e) {
-      // Something is there but it could not be read. Treating that as nothing
-      // saved would let the next save replace the real data with an empty
-      // list, so this item is left alone until the next start.
       _hold(name, e);
     }
     return null;
@@ -542,7 +495,6 @@ class Vault {
     );
   }
 
-  // A read can fail for a moment, for example while a virus scanner has the file open.
   static Future<Uint8List> _readBytes(File file) async {
     for (var attempt = 0;; attempt++) {
       try {
@@ -554,8 +506,6 @@ class Vault {
     }
   }
 
-  // The name of a side copy. It comes from the content, so the same copy is
-  // never saved twice and a different one never replaces it.
   static String _sideName(String name, String kind, Uint8List bytes) {
     var hash = 0x811C9DC5;
     for (final b in bytes) {
@@ -677,7 +627,6 @@ class Vault {
     );
   }
 
-  // For a store that could not make sense of what it read. The saved data is left as it is.
   void noteUnreadable(String what) => _note(
         'unreadable:$what',
         'Xtify could not read your $what. The saved data is left as it is and '
@@ -701,9 +650,6 @@ class Vault {
     };
   }
 
-  // Only after the user has confirmed. Moves what a newer version of Xtify
-  // wrote into a lost-<time> folder (nothing is deleted) so that this version
-  // can save its own data in its place.
   Future<bool> setAsideNewer() async {
     final dir = _dir;
     if (dir == null || _newer.isEmpty) return false;

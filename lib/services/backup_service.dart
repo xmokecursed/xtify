@@ -25,15 +25,6 @@ class BackupWrongPassphrase implements Exception {
   const BackupWrongPassphrase();
 }
 
-// A copy of the playlists in one file that the person saves wherever they
-// like. It holds Favourites and the playlists they made, as song lists only.
-// Downloaded files, history, settings and the YouTube sign-in are never in it.
-//
-// The file is plain JSON, or locked with a passphrase. The key comes from the
-// passphrase with PBKDF2 (HMAC-SHA256, the number of rounds is saved in the
-// file) and the data is sealed with the same cipher the app storage uses. The
-// passphrase is never saved anywhere. Making a copy never changes the playlists
-// in the app, so a forgotten passphrase only makes that one file unreadable.
 class BackupService {
   BackupService._();
 
@@ -56,7 +47,6 @@ class BackupService {
     return true;
   }
 
-  // Downloads is the list of files on this device, so it is left out.
   static List<Playlist> playlistsToSave() => [
         for (final p in PlaylistService.instance.playlists.value)
           if (p.id != PlaylistService.downloadsId) p,
@@ -88,7 +78,6 @@ class BackupService {
     final salt = VaultCrypto.randomBytes(_saltLength);
     final box = VaultCrypto(await _stretch(passphrase, salt, _rounds));
     final sealed = box.seal(plain, _label);
-    // What is about to be saved has to open again with the same key.
     final back = box.open(sealed, _label);
     if (back == null || back.length != plain.length) {
       throw const BackupException(
@@ -166,7 +155,6 @@ class BackupService {
     }
   }
 
-  // PBKDF2 with HMAC-SHA256 and a single 32 byte block.
   static Uint8List _pbkdf2(Uint8List secret, Uint8List salt, int rounds) {
     final mac = Hmac(sha256, secret);
     final first = Uint8List(salt.length + 4)..setRange(0, salt.length, salt);

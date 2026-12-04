@@ -30,12 +30,6 @@ class _Span {
   const _Span(this.start, this.end);
 }
 
-// One log file per run of the app. Without a key a file is plain text with one
-// line per row (session-N.log). With a key every line is sealed on its own and
-// written at once as a record: two bytes with the length of the sealed line,
-// then the sealed line (session-N.xlog). A record that a crash cut short is
-// skipped when the file is read, and nothing in the file can be read without
-// the key.
 class LogStore {
   LogStore(
     this.directory, {
@@ -71,10 +65,6 @@ class LogStore {
 
   bool get encrypted => seal != null;
 
-  // After going back to 3.5.0 and forward again, a plain log can carry the
-  // number of an encrypted one. It moves to a number of its own, so that
-  // encryptOld converts it like any other old log instead of treating it as a
-  // duplicate to wipe.
   void _renumberClashes() {
     try {
       final all = _all();
@@ -155,8 +145,6 @@ class LogStore {
     return found;
   }
 
-  // Turns the plain logs of older versions into encrypted ones, one file at a
-  // time, and wipes the plain copy once the encrypted one is in place.
   Future<void> encryptOld() async {
     if (seal == null) return;
     try {

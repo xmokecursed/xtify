@@ -7,13 +7,8 @@ import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-/**
- * Wraps and unwraps the 32 byte master key of the app with an AES-GCM key that never leaves
- * the Android Keystore. The wrapped blob is [version][iv length][iv][encrypted key + tag].
- */
 final class KeyBox {
     interface Keys {
-        /** The key, or null when there is none yet. Never creates one. */
         SecretKey find() throws Exception;
 
         SecretKey create() throws Exception;
@@ -75,7 +70,6 @@ final class KeyBox {
             try {
                 return cipher.doFinal(sealed);
             } catch (BadPaddingException e) {
-                // The key store has a key, but not the one that sealed this blob.
                 throw new KeyBoxException(
                         "key_mismatch", "the key store key does not open the saved key");
             }

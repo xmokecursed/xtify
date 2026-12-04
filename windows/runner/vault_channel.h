@@ -8,8 +8,6 @@
 
 #include <memory>
 
-// Lets the app keep the key that protects its saved data with Windows (DPAPI),
-// so only the signed-in Windows user can unlock it.
 class VaultChannel {
  public:
   explicit VaultChannel(flutter::BinaryMessenger* messenger);
@@ -26,4 +24,4 @@ class VaultChannel {
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
 };
 
-#endif  // RUNNER_VAULT_CHANNEL_H_
+#endif

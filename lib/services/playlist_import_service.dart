@@ -144,8 +144,6 @@ class PlaylistImportService {
   bool _started = false;
   bool _running = false;
 
-  // Saved reports that this version cannot show, for example ones a newer
-  // version wrote. They stay in the saved list.
   List<Map<String, dynamic>> _kept = <Map<String, dynamic>>[];
 
   Future<void> init() async {
@@ -161,8 +159,6 @@ class PlaylistImportService {
         merge: DataMerge.reports,
       );
     } catch (e) {
-      // Not knowing what is saved is not the same as nothing being saved, so
-      // nothing is saved over it.
       debugPrint('import reports could not be fetched: $e');
       readable = false;
       Vault.instance.noteUnreadable('import reports');
@@ -184,7 +180,6 @@ class PlaylistImportService {
         _kept = kept;
         jobs.value = loaded;
       } catch (e) {
-        // Saved data that cannot be read is never saved over.
         debugPrint('import reports load failed: $e');
         readable = false;
         Vault.instance.noteUnreadable('import reports');

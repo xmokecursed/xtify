@@ -13,9 +13,6 @@ import '../widgets/player_sheet.dart';
 import '../widgets/recommendation_shelves.dart' show dismissRecommendedArtist;
 import '../widgets/track_row.dart';
 
-// The page of an artist that Xtify suggests: why it was suggested, the songs
-// that matched the person's taste, and the artist's popular songs. "Play mix"
-// plays the matching songs first and the popular ones after them.
 class DiscoverArtistScreen extends StatefulWidget {
   final RecArtist artist;
 
@@ -28,8 +25,6 @@ class DiscoverArtistScreen extends StatefulWidget {
 class _DiscoverArtistScreenState extends State<DiscoverArtistScreen> {
   late final Future<List<Track>> _popular = _loadPopular();
 
-  // The popular songs of the artist, without the ones already listed as
-  // matching, and without songs the person said they are not interested in.
   Future<List<Track>> _loadPopular() async {
     try {
       final found = await YouTubeCatalog.artistSongs(widget.artist.name);
@@ -47,8 +42,6 @@ class _DiscoverArtistScreenState extends State<DiscoverArtistScreen> {
     }
   }
 
-  // The songs that matched first, the popular ones after them. The popular
-  // list never repeats a matching song.
   List<Track> _mix(List<Track> popular) => <Track>[...widget.artist.songs, ...popular];
 
   void _play(List<Track> mix, {int start = 0, bool shuffle = false}) {

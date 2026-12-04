@@ -15,7 +15,6 @@ import 'playlist_service.dart';
 import 'secure_prefs.dart';
 import 'taste_math.dart';
 
-// One row of the "Your taste" page.
 class TasteLine {
   final String key;
   final String title;
@@ -29,11 +28,9 @@ class TasteLine {
     required this.aff,
   });
 
-  // What the person sees: -100 up to 100.
   int get points => (aff * 100).round();
 }
 
-// A song or an artist the person said they are not interested in.
 class HiddenLine {
   final String key;
   final bool artist;
@@ -48,10 +45,6 @@ class HiddenLine {
   });
 }
 
-// What Xtify has learned about your taste, kept only on this device and saved
-// encrypted like everything else. It learns from what you play, skip, like,
-// download and put in playlists; it never sends any of it anywhere. Switching
-// it off in Settings stops the learning at once and keeps what was learned.
 class TasteService implements ListenSink {
   TasteService._();
   static final TasteService instance = TasteService._();
@@ -61,8 +54,6 @@ class TasteService implements ListenSink {
   static const Duration _retryAfter = Duration(minutes: 5);
   static const int _textMax = 80;
 
-  // From this many points below zero an artist or song is listed under
-  // "played less often".
   static const double _lessOftenBelow = 0.2;
 
   TasteProfile _profile = TasteProfile();
@@ -80,26 +71,18 @@ class TasteService implements ListenSink {
   Timer? _saveTimer;
   Timer? _notifyTimer;
 
-  // Changes when what is learned changed. The pages that show it listen.
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
   bool get ready => _loaded;
 
-  // True when a newer version of Xtify saved the profile in a form this
-  // version does not understand, or it could not be read. It is not changed
-  // and nothing is learned meanwhile.
   bool get locked => _locked;
 
   bool get learning => _loaded && !_locked && AppSettings.instance.learnTaste.value;
 
   TasteProfile get profile => _profile;
 
-  // Changes when favourites, downloads or playlists changed.
   int get libraryRevision => _libraryRevision;
 
-  // A number that is different when songs were added to or taken out of
-  // favourites, downloads or playlists. Unlike the revision it is the same
-  // after a restart when nothing changed.
   int get libraryStamp {
     _ensureState();
     return _state.liked.length * 100003 +
@@ -113,8 +96,6 @@ class TasteService implements ListenSink {
   }
 
   int now() => DateTime.now().millisecondsSinceEpoch;
-
-  // -- keys ----------------------------------------------------------------------
 
   static String songKey(Track t) => t.id;
 
@@ -142,7 +123,6 @@ class TasteService implements ListenSink {
     return String.fromCharCodes(text.runes.take(_textMax));
   }
 
-  // The artists of a song, from what is known about it.
   List<Credit> creditsOfTrack(Track t) {
     final cached = _credits[t.id];
     if (cached != null) return cached;
@@ -162,7 +142,6 @@ class TasteService implements ListenSink {
     return list;
   }
 
-  // The name an artist is shown under.
   String artistName(String key) {
     final e = _profile.artists[key];
     if (e != null && e.name.isNotEmpty) return e.name;
@@ -174,8 +153,6 @@ class TasteService implements ListenSink {
       if (c.name.isNotEmpty) _names.putIfAbsent(c.key, () => c.name);
     }
   }
-
-  // -- starting ------------------------------------------------------------------
 
   Future<void> init() async {
     try {
@@ -192,8 +169,6 @@ class TasteService implements ListenSink {
         if (loaded != null) {
           _profile = loaded;
         } else {
-          // Saved by a newer version, or not readable. It stays exactly as it
-          // is, so the version that understands it finds it again.
           _locked = true;
           debugPrint('taste: the saved profile is left as it is');
         }
@@ -218,8 +193,6 @@ class TasteService implements ListenSink {
     _notify();
   }
 
-  // The first time, what the history already knows is taken over, so the
-  // engine does not start from nothing after an update.
   void _seedIfNeeded() {
     if (!learning || _profile.seeded) return;
     final at = now();
@@ -239,8 +212,6 @@ class TasteService implements ListenSink {
     _changed();
   }
 
-  // -- what the player reports -----------------------------------------------------
-
   @override
   void listened(Track track, TasteSource source) =>
       _record(TasteEvent.listen, track, source, 1.0);
@@ -257,7 +228,6 @@ class TasteService implements ListenSink {
   void skipped(Track track, TasteSource source, double weight) =>
       _record(TasteEvent.skip, track, source, weight);
 
-  // The refresh button next to the song the auto queue picked.
   void rejected(Track track) => _record(TasteEvent.reject, track, TasteSource.auto, 1.0);
 
   void _record(TasteEvent kind, Track track, TasteSource source, double weight) {
@@ -277,10 +247,6 @@ class TasteService implements ListenSink {
     _changed();
   }
 
-  // -- not interested ---------------------------------------------------------------
-
-  // Hiding works whether learning is on or off, because it is something the
-  // person asked for. It only fails when the saved profile cannot be changed.
   bool hideSong(Track t) {
     if (!_loaded || _locked || !t.isPlayable) return false;
     _profile.hideSong(songKey(t), now(), title: _cut(t.title), artistText: _cut(t.artist));
@@ -296,7 +262,6 @@ class TasteService implements ListenSink {
     return true;
   }
 
-  // Takes a hide back: the song or artist counts as before.
   void unhide(String key) {
     if (!_loaded || _locked) return;
     _profile.unhide(key, now());
@@ -311,22 +276,16 @@ class TasteService implements ListenSink {
     return false;
   }
 
-  // -- reading -----------------------------------------------------------------------
-
   double songAffinity(Track t) {
     _ensureState();
     return _profile.songAff(songKey(t), creditsOfTrack(t), now(), _state);
   }
 
-  // The negative points a song has right now.
   double skipPoints(String key) {
     _ensureState();
     return _profile.songPoints(key, now(), _state).$2;
   }
 
-  // How likely the auto queue is to pick this song, compared to the others.
-  // [index] is its place in the list of candidates, because the best matches
-  // are listed first. 0 means never.
   double queueWeight(Track t, int index) {
     final aff = songAffinity(t);
     if (TasteMath.excluded(aff, skipPoints(songKey(t)))) return 0.0;
@@ -394,9 +353,6 @@ class TasteService implements ListenSink {
     return out.length > limit ? out.sublist(0, limit) : out;
   }
 
-  // Artists and songs that were skipped more than they were listened to. They
-  // come up less often, and that fades by itself within weeks. What the person
-  // hid is listed by [hiddenItems] instead.
   List<TasteLine> lessOften(int limit) {
     _ensureState();
     final at = now();
@@ -431,7 +387,6 @@ class TasteService implements ListenSink {
     return out.length > limit ? out.sublist(0, limit) : out;
   }
 
-  // A song whose artist was hidden goes with the artist.
   bool _hiddenWithArtist(String songKey) {
     for (final c in creditsOfKey(songKey)) {
       if (c.share >= 1.0 && _profile.isArtistHidden(c.key)) return true;
@@ -453,8 +408,6 @@ class TasteService implements ListenSink {
     ]..sort((a, b) => b.at.compareTo(a.at));
     return out;
   }
-
-  // -- the library -------------------------------------------------------------------
 
   void _libraryChanged() {
     _stateDirty = true;
@@ -501,8 +454,6 @@ class TasteService implements ListenSink {
     rememberNames(credits);
   }
 
-  // -- saving --------------------------------------------------------------------------
-
   void _changed() {
     _dirty = true;
     _saveTimer ??= Timer(_saveAfter, () {
@@ -519,8 +470,6 @@ class TasteService implements ListenSink {
     });
   }
 
-  // Saves what changed. Called when the app goes to the background, so the
-  // most that a sudden end can lose is the last few seconds of listening.
   Future<void> flush() async {
     _saveTimer?.cancel();
     _saveTimer = null;
@@ -550,8 +499,6 @@ class TasteService implements ListenSink {
     }
   }
 
-  // Starts over. Favourites, playlists, downloads and the history are not
-  // touched. A profile that a newer version saved is not touched either.
   Future<bool> reset() async {
     if (!_loaded || _locked) return false;
     _saveTimer?.cancel();

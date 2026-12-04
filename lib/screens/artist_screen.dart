@@ -56,7 +56,12 @@ class _ArtistScreenState extends State<ArtistScreen> {
                   if (snap.connectionState != ConnectionState.done) {
                     return const Padding(
                       padding: EdgeInsets.all(32),
-                      child: Center(child: CircularProgressIndicator(color: Colors.white54)),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: Colors.white54,
+                          semanticsLabel: 'Loading songs',
+                        ),
+                      ),
                     );
                   }
                   final list = snap.data ?? const <Track>[];

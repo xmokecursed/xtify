@@ -1,26 +1,9 @@
 import 'dart:math' as math;
 
-// The arithmetic of the taste engine. Nothing in this file reads the clock,
-// the disk or the network, so every function can be tried with plain numbers.
-// test/taste_math_test.dart checks it against a reference model that every
-// number below was tuned with, step by step.
-//
-// The idea: every song and every artist has two piles of points, one for what
-// you did that says "more of this" (listened, finished, played again, liked,
-// downloaded, put in a playlist) and one for what says "less of this" (skipped
-// it, sent it away, said not interested). Both piles fade with time, so what
-// you listened to last week counts more than what you listened to last year.
-// The two piles become one number between -1 and 1, the affinity.
-
-// What the person did with a song.
 enum TasteEvent { listen, finish, replay, skip, reject }
 
-// Who started the song. A song you picked yourself says more about your taste
-// than one the auto queue picked, and skipping a song you picked yourself says
-// less than skipping one the auto queue picked.
 enum TasteSource { chosen, auto, queue, context }
 
-// One artist of a song. Main artists have a share of 1, featured ones less.
 class Credit {
   final String key;
   final double share;
@@ -34,33 +17,21 @@ class TasteMath {
 
   static const int dayMs = 86400000;
 
-  // Half lives in days: what was played a month or two ago counts half as much
-  // as what was played today, so the engine follows a taste that changes. A
-  // song that is liked, downloaded or in a playlist does not fade at all, that
-  // is read live (see TasteState). Tuned on simulated listeners whose taste
-  // drifts, binges and stays the same: 45 and 30 days were the best for all
-  // three, 90 and 60 days were far worse when the taste drifts.
   static const double halfSongPos = 30.0;
   static const double halfSongNeg = 30.0;
   static const double halfArtistPos = 45.0;
   static const double halfArtistNeg = 45.0;
 
-  // How much evidence it takes before the points mean much. With no points at
-  // all the affinity is just the prior.
   static const double kappaSong = 2.0;
   static const double kappaArtist = 3.0;
 
-  // How much one point of "less" weighs against one point of "more".
   static const double gamma = 1.0;
 
-  // How much of its artist's affinity a song with no history of its own gets.
   static const double artistPrior = 0.6;
 
-  // What a hide (not interested) is worth.
   static const double hideSong = 3.0;
   static const double hideArtist = 2.0;
 
-  // Things that are read live from favourites, downloads and playlists.
   static const double likeSong = 4.0;
   static const double likeArtist = 2.0;
   static const double downloadSong = 3.0;
@@ -69,18 +40,15 @@ class TasteMath {
   static const double playlistArtist = 0.8;
   static const int playlistCap = 2;
 
-  // Listening.
   static const int listenMs = 30000;
   static const double finishShare = 0.85;
   static const double skipFloor = 0.4;
 
-  // The auto queue.
   static const double boostPositive = 1.8;
   static const double boostNegative = 4.0;
   static const double excludeBelow = -0.55;
   static const double skipBlock = 0.5;
 
-  // Recommendations.
   static const int seedCount = 24;
   static const int fetchPerRefresh = 6;
   static const double freshDays = 14.0;
@@ -132,8 +100,6 @@ class TasteMath {
         TasteSource.context => 0.4,
       };
 
-  // [mass] points that were last brought up to date at [lastMs] are worth this
-  // much at [nowMs].
   static double decayed(double mass, int lastMs, int nowMs, double halfLifeDays) {
     if (mass <= 0) return 0.0;
     final dt = nowMs - lastMs;
@@ -141,12 +107,8 @@ class TasteMath {
     return mass * math.pow(0.5, dt / (halfLifeDays * dayMs)).toDouble();
   }
 
-  // Many songs by one artist say less than the first few do: the totals of an
-  // artist grow with the logarithm of the number of songs, so a playlist of
-  // two hundred songs cannot outweigh everything else.
   static double sat(int n) => n <= 0 ? 0.0 : 1.0 + math.log(n);
 
-  // Between -1 and 1. [prior] is what is assumed before any points exist.
   static double affinity(double p, double n, double kappa, {double prior = 0.0}) {
     return (p - gamma * n + kappa * prior) / (p + n + kappa);
   }
@@ -159,8 +121,6 @@ class TasteMath {
   static bool excluded(double aff, double skipPoints) =>
       aff < excludeBelow || skipPoints >= skipBlock;
 
-  // [u] is a number from 0 up to (not including) 1. Chooses an index with a
-  // chance that follows its weight. -1 when nothing has any weight.
   static int pickIndex(List<double> weights, double u) {
     var total = 0.0;
     for (final w in weights) {
@@ -180,14 +140,11 @@ class TasteMath {
     return last;
   }
 
-  // How long a song has to be listened to before it counts as listened to.
   static int listenThresholdMs(int durationMs) {
     if (durationMs <= 0) return listenMs;
     return math.min(listenMs, durationMs ~/ 2);
   }
 
-  // A skip a second after the start says "no" clearly. A skip just before the
-  // song would have counted as listened to says it much less.
   static double skipWeight(int listenedMs, int durationMs) {
     final th = listenThresholdMs(durationMs);
     final f = th > 0 ? math.min(math.max(listenedMs / th, 0.0), 1.0) : 1.0;
@@ -203,8 +160,6 @@ String _text(Object? v) => v is String ? v : '';
 
 double _round4(double v) => (v * 10000).round() / 10000;
 
-// The points of one song or one artist. [p] and [n] are what they were worth
-// at [t]; reading them later applies the fading.
 class TasteEntry {
   double p;
   double n;
@@ -267,7 +222,6 @@ class TasteEntry {
   }
 }
 
-// A song or an artist the person said they are not interested in.
 class HiddenItem {
   final bool artist;
   final int at;
@@ -285,9 +239,6 @@ class HiddenItem {
   }
 }
 
-// What the engine remembers: the points of the songs and artists that were
-// listened to, skipped or hidden. Favourites, downloads and playlists are not
-// in here, they are read live (see TasteState).
 class TasteProfile {
   static const int version = 1;
 
@@ -297,8 +248,6 @@ class TasteProfile {
   int firstMs = 0;
   bool seeded = false;
 
-  // Fields of the saved profile that this version does not know. They are
-  // written back as they were, so a newer version finds them again.
   Map<String, Object?> extra = <String, Object?>{};
 
   bool get isEmpty => songs.isEmpty && artists.isEmpty && hidden.isEmpty;
@@ -316,7 +265,6 @@ class TasteProfile {
     return e;
   }
 
-  // [weight] is the skip weight for a skip and 1 for everything else.
   void record(
     TasteEvent kind,
     String song,
@@ -375,8 +323,6 @@ class TasteProfile {
     a.last = now;
   }
 
-  // Takes a hide back. The points the hide added are taken away again (what is
-  // left of them after the fading), so the song or artist is where it was.
   void unhide(String key, int now) {
     final h = hidden.remove(key);
     if (h == null) return;
@@ -394,9 +340,6 @@ class TasteProfile {
     e.t = now;
   }
 
-  // The first time, what the history already knows is taken over so that the
-  // engine does not start from nothing. [plays] is the number of plays of an
-  // artist, [lastMs] when it was last played.
   void seedArtist(String key, String name, int plays, int lastMs, int now) {
     if (key.isEmpty || plays <= 0 || artists.containsKey(key)) return;
     final at = lastMs > 0 && lastMs <= now ? lastMs : now;
@@ -424,8 +367,6 @@ class TasteProfile {
     e.plays = 1;
     e.last = at;
   }
-
-  // -- reading ---------------------------------------------------------------
 
   (double, double) artistPoints(String key, int now, TasteState state) {
     final e = artists[key];
@@ -464,12 +405,9 @@ class TasteProfile {
     return (p, n);
   }
 
-  // A song with little history of its own is judged by its artists: main
-  // artists count in full, featured ones by their share.
   double songAff(String key, List<Credit> credits, int now, TasteState state) {
     if (isSongHidden(key)) return -1.0;
     for (final c in credits) {
-      // A hidden main artist hides all of their songs.
       if (c.share >= 1.0 && isArtistHidden(c.key)) return -1.0;
     }
     final (p, n) = songPoints(key, now, state);
@@ -494,9 +432,6 @@ class TasteProfile {
         hidden.containsKey(key);
   }
 
-  // Entries whose points faded to almost nothing say nothing any more. They go
-  // first, and only when a list gets long. If it is still too long, the ones
-  // with the fewest points go next. Songs and artists that were hidden stay.
   void compact(int now, {int maxSongs = 2500, int maxArtists = 1200}) {
     _trim(songs, maxSongs, now, TasteMath.halfSongPos, TasteMath.halfSongNeg);
     _trim(artists, maxArtists, now, TasteMath.halfArtistPos, TasteMath.halfArtistNeg);
@@ -516,8 +451,6 @@ class TasteProfile {
       drop--;
     }
   }
-
-  // -- saving ------------------------------------------------------------------
 
   Map<String, Object?> toJson() => <String, Object?>{
         ...extra,
@@ -539,7 +472,6 @@ class TasteProfile {
     'v', 'first', 'seeded', 'songs', 'artists', 'hidden',
   };
 
-  // The version a saved profile says it has, or null when it says none.
   static int? versionOf(Object? decoded) {
     if (decoded is! Map) return null;
     final v = decoded['v'];
@@ -579,15 +511,11 @@ class TasteProfile {
   }
 }
 
-// Favourites, downloads and playlists are read live instead of being counted
-// once, so taking a song out of Favourites takes its points away again, and a
-// library that existed before this version counts at once.
 class TasteState {
   final Set<String> liked = <String>{};
   final Set<String> downloaded = <String>{};
   final Map<String, int> inPlaylists = <String, int>{};
 
-  // The main artists of each song, for the totals of an artist.
   final Map<String, List<String>> songArtists = <String, List<String>>{};
 
   Map<String, double>? _songs;
@@ -615,7 +543,6 @@ class TasteState {
     return _artists![key] ?? 0.0;
   }
 
-  // Every artist key that has points from the library.
   Iterable<String> get artistKeys {
     if (_artists == null) _build();
     return _artists!.keys;
@@ -663,9 +590,6 @@ class TasteState {
   }
 }
 
-// -- recommendations -----------------------------------------------------------
-
-// A song that the engine uses to find others, and how much it is liked.
 class Seed {
   final String key;
   final double aff;
@@ -673,7 +597,6 @@ class Seed {
   const Seed(this.key, this.aff);
 }
 
-// One song of a list of similar songs.
 class RelatedItem {
   final String song;
   final List<Credit> artists;
@@ -681,7 +604,6 @@ class RelatedItem {
   const RelatedItem(this.song, this.artists);
 }
 
-// The songs YouTube Music lists as similar to a seed song, best first.
 class RelatedList {
   final String seed;
   final List<RelatedItem> items;
@@ -693,7 +615,6 @@ class ShelfEntry {
   final String key;
   final double score;
 
-  // The artists of the seed songs that led here, best first.
   final List<String> reasons;
 
   const ShelfEntry(this.key, this.score, this.reasons);
@@ -703,11 +624,9 @@ class Shelves {
   final List<ShelfEntry> artists;
   final List<ShelfEntry> songs;
 
-  // What follows on the shelf when one of the items is taken away.
   final List<ShelfEntry> reserveArtists;
   final List<ShelfEntry> reserveSongs;
 
-  // How much each song of the lists scored, for ordering the songs of an artist.
   final Map<String, double> songScores;
 
   const Shelves(
@@ -738,7 +657,6 @@ class TasteRanking {
     return c != 0 ? c : a.key.compareTo(b.key);
   }
 
-  // The best two reasons: the artists of the seeds that gave the most.
   static List<String> _reasons(Map<String, double> table) {
     final items = <MapEntry<String, double>>[
       for (final e in table.entries)
@@ -750,9 +668,6 @@ class TasteRanking {
     return <String>[for (final e in items.take(2)) e.key];
   }
 
-  // The songs the engine asks YouTube Music about: the ones that are liked the
-  // most, never more than a few by one artist so one favourite artist does not
-  // use them all.
   static List<Seed> chooseSeeds({
     required TasteProfile profile,
     required TasteState state,
@@ -789,16 +704,6 @@ class TasteRanking {
     return out;
   }
 
-  // Builds the "artists you may like" and "songs you may like" lists.
-  //
-  // Every seed song has a list of similar songs. A song or an artist that is
-  // in the list of a seed scores the liking of the seed, times a weight that
-  // falls with its place in the list. One that shows up for several seeds
-  // scores for each of them and gets a bonus on top (agreement of several
-  // favourites is the best sign there is). An artist that shows up in many
-  // lists of all kinds is generic and is held back a little. What was shown
-  // before and not touched is held back more each time. Last, the lists are
-  // spread out so that they are not all "because of" the same artist.
   static Shelves buildShelves({
     required TasteProfile profile,
     required TasteState state,
@@ -851,7 +756,6 @@ class TasteRanking {
       }
     }
 
-    // -- artists you have not played before ------------------------------------
     final candA = <_Cand>[];
     for (final e in aScore.entries) {
       final ak = e.key;
@@ -888,7 +792,6 @@ class TasteRanking {
       pickedA.add(ShelfEntry(c.key, bestV, c.reasons));
     }
 
-    // -- songs you have not played before ----------------------------------------
     final candS = <_Cand>[];
     for (final e in sScore.entries) {
       final sk = e.key;
@@ -898,11 +801,8 @@ class TasteRanking {
       if (main.isNotEmpty && profile.artistAff(main, now, state) <= -0.2) continue;
       double lift;
       if (main.isNotEmpty && profile.knownArtist(main, state)) {
-        // An artist you like makes the song more likely, one you do not, less.
         lift = 1.0 + TasteMath.artistInSong * profile.artistAff(main, now, state);
       } else if (main.isNotEmpty) {
-        // An artist you do not know yet: several of your songs pointing to it
-        // count for more.
         lift = 1.0 + TasteMath.consensus * ((aSeeds[main]?.length ?? 1) - 1);
       } else {
         lift = 1.0;

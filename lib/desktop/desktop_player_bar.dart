@@ -201,26 +201,27 @@ class _BarIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = context.accent;
     return IconButton(
       tooltip: tooltip,
       iconSize: size,
       visualDensity: VisualDensity.compact,
       onPressed: onTap,
-      color: color ?? (active ? Colors.white : AppColors.textSecondary),
+      color: color ?? (active ? accent.text : AppColors.textSecondary),
       icon: Stack(
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
           Icon(icon),
           if (active)
-            const Positioned(
+            Positioned(
               bottom: -8,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: accent.text,
                   shape: BoxShape.circle,
                 ),
-                child: SizedBox(width: 4, height: 4),
+                child: const SizedBox(width: 4, height: 4),
               ),
             ),
         ],
@@ -236,9 +237,13 @@ class _PlayButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = context.accent;
+    final label = playing ? 'Pause (Space)' : 'Play (Space)';
     return Tooltip(
-      message: playing ? 'Pause (Space)' : 'Play (Space)',
+      message: label,
+      excludeFromSemantics: true,
       child: Pressable(
+        label: label,
         scale: 0.94,
         focusRadius: 22,
         debounce: const Duration(milliseconds: 120),
@@ -246,10 +251,10 @@ class _PlayButton extends StatelessWidget {
         child: Container(
           width: 44,
           height: 44,
-          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: accent.fill, shape: BoxShape.circle),
           child: Icon(
             playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            color: Colors.black,
+            color: accent.onFill,
             size: 28,
           ),
         ),
@@ -353,8 +358,8 @@ class _RightControls extends StatelessWidget {
                 color: AppColors.textSecondary,
                 icon: Badge(
                   isLabelVisible: queue.isNotEmpty,
-                  backgroundColor: Colors.white,
-                  textColor: Colors.black,
+                  backgroundColor: context.accent.fill,
+                  textColor: context.accent.onFill,
                   label: Text('${queue.length}'),
                   child: const Icon(Icons.queue_music_rounded, size: 22),
                 ),

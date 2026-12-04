@@ -105,8 +105,6 @@ class DownloadService {
   bool _started = false;
   String? _custom;
 
-  // Saved entries whose file is not there right now. They are not shown, but
-  // they stay in the saved list so a drive that comes back brings them back.
   List<Map<String, dynamic>> _kept = <Map<String, dynamic>>[];
   final List<String> _queue = [];
   final Set<String> _cancelled = {};
@@ -132,8 +130,6 @@ class DownloadService {
         merge: DataMerge.downloads,
       );
     } catch (e) {
-      // Not knowing what is saved is not the same as nothing being saved, so
-      // nothing is saved over it.
       debugPrint('downloads could not be fetched: $e');
       readable = false;
       Vault.instance.noteUnreadable('list of downloads');
@@ -148,9 +144,6 @@ class DownloadService {
           if (it != null && File(it.path).existsSync()) {
             out[it.track.id] = it;
           } else {
-            // The file may only be out of reach for now (a memory card or a
-            // drive that is not connected), so the entry stays in the saved
-            // list and comes back by itself when the file does.
             kept.add(entry);
           }
         }
@@ -189,14 +182,11 @@ class DownloadService {
   }
 
   Future<void> _syncPlaylist() async {
-    // With a list of downloads that could not be read nothing is known about
-    // what is downloaded, so the playlist is left as it is.
     if (!_started) return;
     final ps = PlaylistService.instance;
     final pl = ps.byId(PlaylistService.downloadsId);
     if (pl == null) return;
     final have = pl.tracks.map((t) => t.id).toSet();
-    // A song whose file is only out of reach for now stays in the playlist.
     final away = <String>{
       for (final m in _kept)
         if (_idOf(m) != null) _idOf(m)!,

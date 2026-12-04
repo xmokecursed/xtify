@@ -12,16 +12,13 @@ import 'taste_math.dart';
 import 'taste_service.dart';
 import 'youtube_catalog.dart';
 
-// An artist the person has not played before but is likely to like.
 class RecArtist {
   final String key;
   final String name;
   final String imageUrl;
 
-  // The artists the person listens to that led here, best first.
   final List<String> because;
 
-  // Songs of this artist that were found, best first.
   final List<Track> songs;
   final double score;
 
@@ -40,11 +37,9 @@ class RecArtist {
           ? 'Because you listen to ${because[0]}'
           : 'Because you listen to ${because[0]} and ${because[1]}');
 
-  // Short form for under a picture.
   String get shortReason => because.isEmpty ? 'For you' : 'Like ${because[0]}';
 }
 
-// A song the person has not played before but is likely to like.
 class RecSong {
   final Track track;
   final List<String> because;
@@ -66,13 +61,6 @@ class _Related {
   const _Related(this.at, this.tracks);
 }
 
-// Makes the "artists you may like" and "songs you may like" lists on Home.
-//
-// It takes the songs the person likes best (see TasteService), asks YouTube
-// Music which songs are similar to each of them, and ranks what comes back
-// (see TasteRanking). Only songs the person likes are sent to YouTube, a few
-// requests at most twice a day, and what comes back is kept encrypted on this
-// device so Home has something to show without a connection.
 class RecommendationService {
   RecommendationService._();
   static final RecommendationService instance = RecommendationService._();
@@ -107,11 +95,7 @@ class RecommendationService {
   bool _shelfLocked = false;
   Timer? _saveTimer;
 
-  // Goes up when everything is reset, so a refresh that was under way at that
-  // moment does not bring back lists made from what was just forgotten.
   int _generation = 0;
-
-  // -- starting ------------------------------------------------------------------
 
   Future<void> init() async {
     try {
@@ -125,14 +109,10 @@ class RecommendationService {
     TasteService.instance.revision.addListener(_pruneKnown);
   }
 
-  // Home calls this when it is shown. It only does something when the lists
-  // are old, and never without a connection.
   void maybeRefresh() {
     unawaited(refresh());
   }
 
-  // Home calls this when the lists are on screen. What was shown and not
-  // touched counts a little less the next time.
   void markSeen() {
     if (artists.value.isNotEmpty || songs.value.isNotEmpty) _seen = true;
   }
@@ -144,8 +124,6 @@ class RecommendationService {
     if (artists.value.isEmpty && songs.value.isEmpty && age >= _retryMs) return true;
     return age >= _libraryMs && TasteService.instance.libraryStamp != _builtStamp;
   }
-
-  // -- making the lists -------------------------------------------------------------
 
   Future<void> refresh({bool force = false}) async {
     if (_running || !_loaded) return;
@@ -194,7 +172,6 @@ class RecommendationService {
       playable: _idRe.hasMatch,
     );
 
-    // Ask for the lists that are missing or old, the best liked songs first.
     var asked = 0;
     final freshMs = (TasteMath.freshDays * TasteMath.dayMs).round();
     for (final seed in seeds) {
@@ -245,7 +222,6 @@ class RecommendationService {
       related[e.key] = RelatedList(e.key, items);
     }
 
-    // What was shown last time and was not touched counts a little less now.
     if (_seen) {
       for (final a in artists.value) {
         if (!profile.knownArtist(a.key, state)) _bump('a:${a.key}');
@@ -265,7 +241,6 @@ class RecommendationService {
       ignored: _ignored,
     );
 
-    // The songs of each artist, best first.
     final byArtist = <String, List<Track>>{};
     for (final t in tracks.values) {
       for (final c in songCredits[t.id] ?? const <Credit>[]) {
@@ -339,9 +314,6 @@ class RecommendationService {
         '${shownSongs.length} songs from ${related.length} lists ($asked asked)');
   }
 
-  // The songs YouTube Music lists as similar to one song, without covers and
-  // karaoke versions, songs that are too short or too long, and songs with no
-  // artist. Null when the request failed.
   Future<List<Track>?> _fetch(String videoId) async {
     try {
       final rows = await YouTubeCatalog.radio(videoId);
@@ -371,9 +343,6 @@ class RecommendationService {
     }
   }
 
-  // -- what happens to the lists while they are on screen -------------------------
-
-  // An artist or song that the person played is not new any more.
   void _pruneKnown() {
     final taste = TasteService.instance;
     final profile = taste.profile;
@@ -392,7 +361,6 @@ class RecommendationService {
     _setShown(keepA, keepS);
   }
 
-  // Sets the lists, filling them up again from what was held back.
   void _setShown(List<RecArtist> a, List<RecSong> s) {
     final taste = TasteService.instance;
     final profile = taste.profile;
@@ -430,9 +398,6 @@ class RecommendationService {
     _saveSoon();
   }
 
-  // "Not interested". The artist is not recommended again, and its songs are
-  // not picked by the auto queue. Returns a function that takes it back, or
-  // null when this could not be saved.
   VoidCallback? dismissArtist(RecArtist a) {
     final taste = TasteService.instance;
     if (!taste.hideArtist(a.name)) return null;
@@ -477,8 +442,6 @@ class RecommendationService {
     };
   }
 
-  // Forgets everything: the lists, the similar songs that were found and what
-  // was ignored. The next time Home is shown they are made again.
   Future<void> reset() async {
     _generation++;
     _saveTimer?.cancel();
@@ -500,8 +463,6 @@ class RecommendationService {
       debugPrint('recommendations: could not remove the saved lists: $e');
     }
   }
-
-  // -- saving ---------------------------------------------------------------------------
 
   void _saveSoon() {
     _saveTimer ??= Timer(const Duration(seconds: 20), () {

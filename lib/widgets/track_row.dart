@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import 'download_widgets.dart';
 import '../services/connectivity_service.dart';
 import '../services/download_service.dart';
+import '../services/now_playing.dart';
 import 'favourite_button.dart';
 import 'media_tile.dart';
 import 'play_helper.dart';
@@ -35,29 +36,37 @@ class TrackRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge(
-          [ConnectivityService.instance.online, DownloadService.instance.items]),
+      listenable: Listenable.merge([
+        ConnectivityService.instance.online,
+        DownloadService.instance.items,
+        NowPlaying.instance.id,
+      ]),
       builder: (context, _) => Opacity(
         opacity: playableNow(track) ? 1 : 0.4,
-        child: _row(context),
+        child: _row(context, NowPlaying.instance.id.value == track.id),
       ),
     );
   }
 
-  Widget _row(BuildContext context) {
+  Widget _row(BuildContext context, bool current) {
     final wide = DesktopScope.isWide(context);
-    final row = InkWell(
+    final hasEnd = showFavourite || showDownload || showMore || trailing != null;
+    final tile = InkWell(
       hoverColor: wide ? AppColors.highlight : null,
       onTap: playableNow(track)
           ? (onTap ?? () => playTrackWithFeedback(context, track, searchedFor: searchedFor))
           : () => playTrackWithFeedback(context, track, searchedFor: searchedFor),
       onLongPress: () => showTrackOptions(context, track),
       child: Padding(
-        padding: EdgeInsets.symmetric(
-            horizontal: wide ? 12 : AppSpacing.screen, vertical: 8),
+        padding: EdgeInsets.fromLTRB(
+          wide ? 12 : AppSpacing.screen,
+          8,
+          wide ? 12 : (hasEnd ? 6 : AppSpacing.screen),
+          8,
+        ),
         child: Row(
           children: [
-            ArtImage(url: track.imageUrl, size: 54, radius: 8),
+            _RowArt(url: track.imageUrl, current: current),
             const SizedBox(width: AppSpacing.gap),
             Expanded(
               child: Column(
@@ -67,10 +76,10 @@ class TrackRow extends StatelessWidget {
                     track.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      color: current ? context.accent.text : Colors.white,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -90,8 +99,8 @@ class TrackRow extends StatelessWidget {
             if (showDownload) DownloadButton(track: track),
             if (showMore)
               IconButton(
-                visualDensity: VisualDensity.compact,
-                tooltip: 'More',
+                visualDensity: kSongButtonDensity,
+                tooltip: 'More options for ${track.title}',
                 icon: const Icon(Icons.more_horiz, size: 22),
                 onPressed: () => showTrackOptions(context, track),
               ),
@@ -100,6 +109,7 @@ class TrackRow extends StatelessWidget {
         ),
       ),
     );
+    final row = Semantics(selected: current ? true : null, child: tile);
     if (!wide) return row;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen, vertical: 3),
@@ -125,6 +135,38 @@ class TrackRow extends StatelessWidget {
   }
 }
 
+class _RowArt extends StatelessWidget {
+  final String url;
+  final bool current;
+
+  const _RowArt({required this.url, required this.current});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        ArtImage(url: url, size: 54, radius: 8),
+        if (current)
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0x8C000000),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Center(
+                child: Icon(
+                  Icons.equalizer_rounded,
+                  size: 26,
+                  color: context.accent.text,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class ReorderHandle extends StatelessWidget {
   final int index;
 
@@ -132,16 +174,18 @@ class ReorderHandle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ReorderableDragStartListener(
-      index: index,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.grab,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {},
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-            child: Icon(Icons.drag_handle, size: 22, color: AppColors.textSecondary),
+    return ExcludeSemantics(
+      child: ReorderableDragStartListener(
+        index: index,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.grab,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {},
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+              child: Icon(Icons.drag_handle, size: 22, color: AppColors.textSecondary),
+            ),
           ),
         ),
       ),

@@ -52,8 +52,6 @@ class AutoQueueService {
     caseSensitive: false,
   );
 
-  // True for a real song: not a cover or karaoke version, and not too short or
-  // too long. The recommendations use the same rule.
   static bool fits(Track t) => _fits(t);
 
   static String cleanTitle(String s) {
@@ -123,8 +121,6 @@ class AutoQueueService {
     _remember(t);
   }
 
-  // The person sent this song away with the refresh button before it played.
-  // It is not offered again until they start a song themselves.
   void skip(Track t) {
     _skippedIds.add(t.id);
     _usedIds.add(t.id);
@@ -166,8 +162,6 @@ class AutoQueueService {
     _nextFuture ??= _choose();
   }
 
-  // [replacing] is the song the refresh button is sending away: neither it nor
-  // another version of it is returned.
   Future<Track?> nextFor(Track seed, {Track? replacing}) async {
     _syncPool(seed);
     final epoch = _epoch;
@@ -459,11 +453,6 @@ class AutoQueueService {
       ..addAll(kept.map((t) => _titleKey(t.title)));
   }
 
-  // The place in the pool of the song to take next. Without learning it is a
-  // random one of the first five, as it always was. With learning, songs by
-  // artists you like come up more often, and songs you skipped, sent away or
-  // said you are not interested in come up less or not at all. The best
-  // matches are listed first and still count the most.
   int _pickIndex() {
     final fallback = _rng.nextInt(min(_pool.length, 5));
     final taste = TasteService.instance;
@@ -494,8 +483,6 @@ class AutoQueueService {
       tries++;
       final t = c.ready;
       if (t == null || _usedIds.contains(t.id) || _skippedIds.contains(t.id)) continue;
-      // A song or artist the person said they are not interested in is never
-      // added, whether learning is on or not.
       if (TasteService.instance.isHidden(t)) continue;
       if (t.artist.trim().isEmpty) {
         debugPrint('auto-queue: skipped "${c.name}" (${t.id}): no artist');

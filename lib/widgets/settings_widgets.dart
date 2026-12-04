@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-// A titled card that holds a few rows of Settings.
 class SettingsGroup extends StatelessWidget {
   final String title;
   final List<Widget> children;
@@ -51,8 +50,6 @@ class SettingsGroup extends StatelessWidget {
   }
 }
 
-// The (i) next to every setting. Tapping it (or pointing at it on a computer)
-// explains what the setting does and what it costs.
 class InfoTip extends StatelessWidget {
   final String message;
 
@@ -66,7 +63,6 @@ class InfoTip extends StatelessWidget {
       showDuration: const Duration(seconds: 14),
       waitDuration: const Duration(milliseconds: 250),
       preferBelow: true,
-      // Without a limit a long text would run across the whole window on a computer.
       constraints: const BoxConstraints(maxWidth: 380),
       padding: const EdgeInsets.all(12),
       margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -202,36 +198,48 @@ class OptionPill extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  final Widget? leading;
+
   const OptionPill({
     super.key,
     required this.label,
     required this.selected,
     required this.onTap,
+    this.leading,
   });
 
   @override
   Widget build(BuildContext context) {
+    final lead = leading;
     return Semantics(
       button: true,
       selected: selected,
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         onTap: onTap,
         child: AnimatedContainer(
-          duration: AppMotion.fast,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          duration: AppMotion.scaled(context, AppMotion.fast),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(22),
             color: selected ? Colors.white : Colors.transparent,
             border: Border.all(color: selected ? Colors.white : AppColors.border),
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              color: selected ? Colors.black : Colors.white,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (lead != null) ...[lead, const SizedBox(width: 8)],
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? Colors.black : Colors.white,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -239,7 +247,6 @@ class OptionPill extends StatelessWidget {
   }
 }
 
-// A row of pills where exactly one value is chosen.
 class OptionPills<T> extends StatelessWidget {
   final List<T> options;
   final T selected;
@@ -267,6 +274,54 @@ class OptionPills<T> extends StatelessWidget {
             onTap: () => onPick(option),
           ),
       ],
+    );
+  }
+}
+
+class AccentPicker extends StatelessWidget {
+  final AppAccent selected;
+  final ValueChanged<AppAccent> onPick;
+
+  const AccentPicker({super.key, required this.selected, required this.onPick});
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final accent in AppAccent.all)
+          OptionPill(
+            label: accent.name,
+            selected: accent.id == selected.id,
+            onTap: () => onPick(accent),
+            leading: _ColourDot(
+              colour: accent.fill,
+              onLight: accent.id == selected.id,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ColourDot extends StatelessWidget {
+  final Color colour;
+
+  final bool onLight;
+
+  const _ColourDot({required this.colour, required this.onLight});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 14,
+      height: 14,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: colour,
+        border: Border.all(color: onLight ? Colors.black38 : Colors.white38),
+      ),
     );
   }
 }

@@ -159,8 +159,6 @@ Future<void> showAddToPlaylistSheet(BuildContext context, Track track) async {
   );
 }
 
-// [onNotInterested] adds "Not interested" to the options. The lists of
-// recommended songs pass it, so a song that does not fit can be sent away.
 Future<void> showTrackOptions(BuildContext context, Track track,
     {VoidCallback? onNotInterested}) {
   final messenger = ScaffoldMessenger.of(context);

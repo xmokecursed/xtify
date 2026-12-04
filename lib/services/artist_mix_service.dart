@@ -99,16 +99,12 @@ class ArtistMixService {
     AppSettings.instance.mixSongs.addListener(_onSongs);
   }
 
-  // More artists get their mix built, fewer artists simply show fewer. The
-  // mixes are only made from your listening, so nothing saved is lost.
   void _onCount() {
     _publish();
     _debounce?.cancel();
     _debounce = Timer(const Duration(seconds: 2), refresh);
   }
 
-  // Shorter mixes are cut at once. Longer ones need a new request per artist,
-  // so they are rebuilt once, a moment after the last change.
   void _onSongs() {
     final target = AppSettings.instance.mixSongs.value;
     final grew = target > _builtFor;
@@ -162,8 +158,6 @@ class ArtistMixService {
 
   Future<void> refresh({bool force = false}) async {
     if (_running) {
-      // A rebuild that was asked for while another round runs is not lost, the
-      // round that is running makes one more pass for it.
       _again = true;
       if (force) _forceAgain = true;
       return;
@@ -188,8 +182,6 @@ class ArtistMixService {
             _publish();
           }
         }
-        // Saving is part of the round, so a request that comes in while it
-        // saves is still seen by the check below.
         await _save();
         pass = _forceAgain;
         _forceAgain = false;

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -24,6 +25,7 @@ import 'package:xtify_app/services/connectivity_service.dart';
 import 'package:xtify_app/services/cookie_service.dart';
 import 'package:xtify_app/services/cookie_refresh_service.dart';
 import 'package:xtify_app/services/history_service.dart';
+import 'package:xtify_app/services/now_playing.dart';
 import 'package:xtify_app/services/artist_mix_service.dart';
 import 'package:xtify_app/services/playlist_import_service.dart';
 import 'package:xtify_app/services/playlist_service.dart';
@@ -87,6 +89,7 @@ Future<void> _start() async {
     debugPrint('Setup error: $e');
     rethrow;
   }
+  await _step('now playing marker', NowPlaying.instance.start);
   await _step('cookies', CookieService.instance.init);
   await _step('connectivity', ConnectivityService.instance.init);
   await _step('audio source settings', AudioUrlResolver.loadPreferred);
@@ -107,6 +110,7 @@ Future<void> _start() async {
   }
   debugPrint('startup: interface');
   if (isDesktopPlatform) await WindowChrome.instance.init();
+  if (kReleaseMode) ErrorWidget.builder = (details) => const _FailedPart();
   runApp(const XtifyApp());
   debugPrint('startup: ready');
   UpdateService.instance.start();
@@ -152,26 +156,61 @@ class XtifyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => SearchBloc(),
-      child: MaterialApp(
-        navigatorKey: AppNav.instance.rootKey,
-        title: 'Xtify',
-        theme: buildAppTheme(),
-        themeMode: ThemeMode.dark,
-        scrollBehavior: const XtifyScrollBehavior(),
-        builder: (context, child) {
-          final content = child ?? const SizedBox.shrink();
-          if (!isDesktopPlatform) return content;
-          final size = MediaQuery.sizeOf(context);
-          final wide =
-              size.width >= kWideMinWidth && size.height >= kWideMinHeight;
-          final hidden = size.width < 200 || size.height < 200;
-          return Offstage(
-            offstage: hidden,
-            child: WindowFrame(titleBar: !wide, child: content),
-          );
-        },
-        home: const XtifyHome(),
-        debugShowCheckedModeBanner: false,
+      child: ValueListenableBuilder<AppAccent>(
+        valueListenable: AppSettings.instance.accent,
+        builder: (context, accent, _) => MaterialApp(
+          navigatorKey: AppNav.instance.rootKey,
+          title: 'Xtify',
+          theme: buildAppTheme(accent: accent),
+          themeMode: ThemeMode.dark,
+          scrollBehavior: const XtifyScrollBehavior(),
+          builder: (context, child) {
+            final content = child ?? const SizedBox.shrink();
+            if (!isDesktopPlatform) return content;
+            final size = MediaQuery.sizeOf(context);
+            final wide =
+                size.width >= kWideMinWidth && size.height >= kWideMinHeight;
+            final hidden = size.width < 200 || size.height < 200;
+            return Offstage(
+              offstage: hidden,
+              child: WindowFrame(titleBar: !wide, child: content),
+            );
+          },
+          home: const XtifyHome(),
+          debugShowCheckedModeBanner: false,
+        ),
+      ),
+    );
+  }
+}
+
+class _FailedPart extends StatelessWidget {
+  const _FailedPart();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Directionality(
+      textDirection: TextDirection.ltr,
+      child: ColoredBox(
+        color: Color(0xFF1C1C1E),
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.all(12),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'Something went wrong here.\nGo back, or open Xtify again.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFFD0D0D6),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  decoration: TextDecoration.none,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -252,7 +291,7 @@ class _MobileHomeState extends State<_MobileHome>
   void _onTabChanged() {
     final index = AppNav.instance.tab.value;
     if (!mounted || index == _selectedIndex) return;
-    _fadeCtl.forward(from: 0.35);
+    if (!MediaQuery.disableAnimationsOf(context)) _fadeCtl.forward(from: 0.35);
     setState(() {
       _selectedIndex = index;
     });

@@ -15,6 +15,10 @@ class Pressable extends StatefulWidget {
   final bool hoverTint;
   final bool autofocus;
 
+  final String? label;
+
+  final bool? toggled;
+
   const Pressable({
     super.key,
     required this.child,
@@ -26,6 +30,8 @@ class Pressable extends StatefulWidget {
     this.focusRadius = 12,
     this.hoverTint = false,
     this.autofocus = false,
+    this.label,
+    this.toggled,
   });
 
   @override
@@ -54,6 +60,22 @@ class _PressableState extends State<Pressable> {
 
   @override
   Widget build(BuildContext context) {
+    final calm = MediaQuery.disableAnimationsOf(context);
+    final named = widget.label != null;
+    final Widget body = _body(calm);
+    return Semantics(
+      button: true,
+      enabled: widget.onTap != null,
+      label: widget.label,
+      toggled: widget.toggled,
+      excludeSemantics: named,
+      onTap: named && widget.onTap != null ? _fire : null,
+      onLongPress: named ? widget.onLongPress : null,
+      child: body,
+    );
+  }
+
+  Widget _body(bool calm) {
     final core = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => _set(true),
@@ -68,12 +90,12 @@ class _PressableState extends State<Pressable> {
             },
       onSecondaryTap: isDesktopPlatform ? widget.onLongPress : null,
       child: AnimatedScale(
-        scale: _down ? widget.scale : 1,
-        duration: const Duration(milliseconds: 120),
+        scale: _down && !calm ? widget.scale : 1,
+        duration: calm ? Duration.zero : const Duration(milliseconds: 120),
         curve: Curves.easeOutCubic,
         child: AnimatedOpacity(
           opacity: _down ? 0.85 : 1,
-          duration: const Duration(milliseconds: 120),
+          duration: calm ? Duration.zero : const Duration(milliseconds: 120),
           child: widget.child,
         ),
       ),

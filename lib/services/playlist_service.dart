@@ -31,8 +31,6 @@ class PlaylistService {
         merge: DataMerge.playlists,
       );
     } catch (e) {
-      // Not knowing what is saved is not the same as nothing being saved, so
-      // nothing is saved over it.
       debugPrint('playlists could not be fetched: $e');
       readable = false;
       Vault.instance.noteUnreadable('playlists');
@@ -44,8 +42,6 @@ class PlaylistService {
             .map((e) => Playlist.fromJson(e as Map<String, dynamic>))
             .toList();
       } catch (e) {
-        // Saved data that cannot be read is never saved over. A version that
-        // understands it finds it exactly as it was.
         debugPrint('playlists load failed: $e');
         readable = false;
         Vault.instance.noteUnreadable('playlists');
@@ -144,11 +140,6 @@ class PlaylistService {
     return made;
   }
 
-  // Adds the playlists of a backup file. A playlist that is already here keeps
-  // its own title and gets the songs it did not have, any other playlist is
-  // added. Nothing is removed or replaced. The answer is null, and the
-  // playlists stay as they were, when the saved playlists could not be read at
-  // start-up or the new list could not be saved, because then nothing is saved.
   Future<({int playlists, int songs})?> importAll(List<Playlist> incoming) async {
     if (!_started) return null;
     final before = playlists.value;

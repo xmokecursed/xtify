@@ -29,6 +29,7 @@ class _YoutubeLoginScreenState extends State<YoutubeLoginScreen> {
             AppBar(
               backgroundColor: Colors.black,
               leading: IconButton(
+                tooltip: 'Close',
                 icon: const Icon(Icons.close, color: Colors.white),
                 onPressed: () {
                   Navigator.of(context).pop(false);

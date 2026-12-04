@@ -1,12 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../theme/accent.dart';
 import 'secure_prefs.dart';
 
-// The choices made in Settings. Each choice is saved on its own, under a name
-// that older versions of Xtify do not use, so an older version just ignores
-// them and a choice that cannot be read falls back to what Xtify always did.
-// The auto queue choice is not here: it already has its own place in
-// AutoQueueSettings and Settings shows that one.
 class AppSettings {
   AppSettings._();
   static final AppSettings instance = AppSettings._();
@@ -18,6 +14,7 @@ class AppSettings {
   static const String _mixSongsKey = 'set_mix_songs';
   static const String _learnKey = 'set_taste_learn';
   static const String _recsKey = 'set_taste_recs';
+  static const String _accentKey = 'set_accent';
 
   static const int _historyMin = 5;
   static const int _historyMax = 1000;
@@ -35,16 +32,13 @@ class AppSettings {
   final ValueNotifier<int> mixCount = ValueNotifier<int>(defaultMixCount);
   final ValueNotifier<int> mixSongs = ValueNotifier<int>(defaultMixSongs);
 
-  // Learning from what is played, skipped, liked and downloaded, and the
-  // recommendations on Home. Both are on unless the person turns them off.
   final ValueNotifier<bool> learnTaste = ValueNotifier<bool>(true);
   final ValueNotifier<bool> recommendations = ValueNotifier<bool>(true);
 
+  final ValueNotifier<AppAccent> accent = ValueNotifier<AppAccent>(AppAccent.standard);
+
   bool _historySizeKnown = false;
 
-  // False until the saved history size was read, or was never saved. While it
-  // is false the history is never cut down, because the size in use is only a
-  // default and a longer list saved by the person must not be trimmed by it.
   bool get historySizeKnown => _historySizeKnown;
 
   Future<void> init() async {
@@ -54,6 +48,7 @@ class AppSettings {
       lyricsAuto.value = prefs.getBool(_lyricsKey) ?? false;
       learnTaste.value = prefs.getBool(_learnKey) ?? true;
       recommendations.value = prefs.getBool(_recsKey) ?? true;
+      accent.value = AppAccent.byId(prefs.getString(_accentKey));
       mixCount.value = _number(prefs, _mixCountKey, defaultMixCount, 1, 50);
       mixSongs.value = _number(prefs, _mixSongsKey, defaultMixSongs, 5, 200);
       historySize.value =
@@ -92,6 +87,16 @@ class AppSettings {
     return _saveBool(_recsKey, on);
   }
 
+  Future<bool> setAccent(AppAccent choice) async {
+    accent.value = choice;
+    try {
+      return await (await SecurePrefs.getInstance()).setString(_accentKey, choice.id);
+    } catch (e) {
+      debugPrint('settings: could not save $_accentKey: $e');
+      return false;
+    }
+  }
+
   Future<bool> setMixCount(int count) {
     mixCount.value = count;
     return _saveInt(_mixCountKey, count);
@@ -102,8 +107,6 @@ class AppSettings {
     return _saveInt(_mixSongsKey, count);
   }
 
-  // The size only counts as known when it was saved. The history is cut down
-  // by the caller after a true answer, never before.
   Future<bool> setHistorySize(int size) async {
     final saved = await _saveInt(_historyKey, size);
     if (!saved) return false;

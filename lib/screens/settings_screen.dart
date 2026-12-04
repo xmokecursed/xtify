@@ -26,7 +26,14 @@ import '../widgets/settings_widgets.dart';
 import 'taste_screen.dart';
 import 'youtube_login_screen.dart';
 
-// What every setting does and what it costs, shown by the (i) next to it.
+const String _infoAccent =
+    'The colour Xtify uses for what is selected or playing: the tab you are on, the '
+    'song that plays, switches, buttons and the progress of a download. White keeps '
+    'Xtify black and white, like it has always been. Every colour is picked so that '
+    'words on it stay easy to read on black. '
+    'Cost: nothing. Only the name of the colour is saved, encrypted like your other '
+    'settings.';
+
 const String _infoAutoQueue =
     'Chooses what Xtify adds when your queue and playlist run out. '
     'Similar songs follows the style of the song that is playing. '
@@ -148,7 +155,6 @@ const String _infoDebug =
 String _n(int count, String one, [String? many]) =>
     count == 1 ? '1 $one' : '$count ${many ?? '${one}s'}';
 
-// The widest the Settings column gets. Only a wide window is ever this wide.
 const double _pageWidth = 760;
 
 class SettingsScreen extends StatefulWidget {
@@ -187,9 +193,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted && _busy != value) setState(() => _busy = value);
   }
 
-  // These settings take effect at once. When the save fails (saved data is
-  // locked, or the disk is full) the choice only lasts until Xtify restarts,
-  // so say so instead of letting it look saved.
   Future<void> _remember(Future<bool> saved) async {
     if (await saved) return;
     _say('Could not save this setting. It goes back to what it was when Xtify restarts.');
@@ -372,8 +375,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return out.takeBytes();
   }
 
-  // Reads the playlists in a backup. A locked file asks for its passphrase and
-  // asks again when it was wrong. The answer is null when the person gives up.
   Future<List<Playlist>?> _unlock(Uint8List bytes) async {
     String? passphrase;
     while (mounted) {
@@ -447,8 +448,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  // On Android the picker keeps a copy of the chosen file in the app cache. It
-  // is removed as soon as the file has been read, so no plain copy stays there.
   static Future<void> _forgetPickedCopy() async {
     try {
       await FilePicker.clearTemporaryFiles();
@@ -475,6 +474,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (notes.isEmpty) return text;
     return '$text ${_n(notes.length, 'notice')} about saved data, shown at the top '
         'of the app.';
+  }
+
+  Widget _appearance() {
+    return SettingsGroup(
+      title: 'Appearance',
+      children: [
+        ValueListenableBuilder<AppAccent>(
+          valueListenable: _s.accent,
+          builder: (context, accent, _) => SettingRow(
+            title: 'Accent colour',
+            subtitle: 'White keeps Xtify black and white.',
+            info: _infoAccent,
+            below: AccentPicker(
+              selected: accent,
+              onPick: (choice) => _remember(_s.setAccent(choice)),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _playback() {
@@ -778,23 +797,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      // fit: expand is needed on a wide desktop window, where the player sheet is
-      // an empty box. Without it this Stack would shrink to that box and the list
-      // would get no room at all.
       body: Stack(
         fit: StackFit.expand,
         children: [
           Positioned.fill(
             child: LayoutBuilder(
               builder: (context, box) {
-                // On a wide window the rows stay in a readable column instead of
-                // stretching across the screen. A phone is narrower than the
-                // column, so nothing changes there.
                 final side =
                     ((box.maxWidth - _pageWidth) / 2).clamp(0.0, double.infinity).toDouble();
                 return ListView(
                   padding: EdgeInsets.fromLTRB(side, 8, side, 140),
                   children: [
+                    _appearance(),
                     _playback(),
                     _library(),
                     _taste(),

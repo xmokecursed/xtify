@@ -44,7 +44,6 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
   final BehaviorSubject<List<MediaItem>> _queue = BehaviorSubject<List<MediaItem>>.seeded([]);
   int _playToken = 0;
   final AutoQueueService _autoQueue = AutoQueueService();
-  // Sees what is listened to and skipped for the taste engine.
   final ListenTracker _listen = ListenTracker(TasteService.instance);
   final Map<String, Track> _tracksById = {};
   final Map<String, ResolvedAudioUrl> _queuedUrls = {};
@@ -77,8 +76,6 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
   DateTime _lastPrepareAt = DateTime.fromMillisecondsSinceEpoch(0);
   static const Duration _prepareLead = Duration(hours: 24);
   final ValueNotifier<bool> findingNext = ValueNotifier<bool>(false);
-  // The waiting song's id, when the auto queue chose it (not the queue or a playlist).
-  // Only that song gets the refresh button in Up next.
   final ValueNotifier<String?> autoNextId = ValueNotifier<String?>(null);
   String? _autoPickId;
   bool _refreshingNext = false;
@@ -593,8 +590,6 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
       String? searchedFor,
       TasteSource? source}) async {
     final token = ++_playToken;
-    // The song that was playing is over now. This has to happen before the
-    // player is given the new one, because that resets the position.
     _listen.prepare(
       track,
       source ?? (userInitiated ? TasteSource.chosen : TasteSource.context),
@@ -780,8 +775,6 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
     final offline = !ConnectivityService.instance.online.value;
     final inContext = _contextNext(seed, offline);
     if (inContext != null) return inContext;
-    // Never the song that is playing, the one the refresh button is replacing, one
-    // that was sent away earlier, or one the person is not interested in.
     bool allowed(Track t) =>
         t.id != seed.id &&
         t.id != replacing?.id &&
@@ -852,8 +845,6 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
     await _autoQueueChanged();
   }
 
-  // How the waiting song came to be next: from the person's own queue, picked
-  // by the auto queue, or the next song of the playlist that is playing.
   TasteSource _preloadedSource(String id) => _preloadedFromUser
       ? TasteSource.queue
       : (_autoPickId == id ? TasteSource.auto : TasteSource.context);
@@ -891,8 +882,6 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
     _prepareNext();  
   }  
 
-  // [chosen] is a song that was already picked, so the refresh button does not
-  // draw a second one.
   Future<void> _prepareNext({Track? chosen}) async {
     final seed = _currentTrack;
     if (seed == null || _preparingNext || _nextQueued || _loadingSong) return;
@@ -906,8 +895,6 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
     bool stale() => token != _playToken || epoch != _prepareEpoch;
     final sw = Stopwatch()..start();
     try {
-      // A song picked earlier is only used while nothing was queued meanwhile and the
-      // playlist has no next song, so queued songs and playlists keep their place.
       final next = (chosen != null && _autoQueueDrives(seed)) ? chosen : await _nextTrack(seed);
       if (next == null) {
         debugPrint('auto-queue: no candidate for "${seed.title}"');
@@ -962,10 +949,6 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
         waiting != null && !_preloadedFromUser && waiting.id == _autoPickId ? waiting.id : null;
   }
 
-  // The refresh button next to the song the auto queue picked: send that song away
-  // before it plays and look for another one. Another song is found first and only
-  // then swapped in, so when none can be found nothing changes and this returns
-  // false. It also returns true when the tap is ignored because Xtify is busy.
   Future<bool> refreshAutoNext() async {
     final seed = _currentTrack;
     final pick = _preloaded;
@@ -981,7 +964,6 @@ class XtifyAudioHandler extends BaseAudioHandler with SeekHandler {
         debugPrint('auto-queue: refresh found no other song than "${pick.title}"');
         return false;
       }
-      // Something else changed the next song or the song itself meanwhile: leave it.
       if (token != _playToken || !identical(_preloaded, pick)) return true;
       debugPrint('auto-queue: "${pick.title}" sent away, "${other.title}" instead');
       _autoQueue.skip(pick);

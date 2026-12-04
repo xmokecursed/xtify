@@ -20,8 +20,10 @@ class ScreenHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final end = trailing;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 24, AppSpacing.screen, 20),
+      padding: EdgeInsets.fromLTRB(
+          AppSpacing.screen, end == null ? 24 : 18, AppSpacing.screen, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -31,20 +33,22 @@ class ScreenHeader extends StatelessWidget {
                 const XtifyLogo(size: 36),
                 const SizedBox(width: 12),
               ],
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1,
-                  height: 1.1,
-                  color: Colors.white,
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 34,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1.1,
+                      height: 1.1,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
-              if (trailing != null) ...[
-                const Spacer(),
-                SizedBox(height: 36, child: FittedBox(child: trailing)),
-              ],
+              ?end,
             ],
           ),
           if (subtitle != null)
@@ -79,13 +83,16 @@ class SectionHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
-                    color: Colors.white,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
                 if (subtitle != null)
@@ -154,8 +161,11 @@ class HList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = DesktopScope.isWide(context);
+    final more = (MediaQuery.textScalerOf(context).scale(34) - 34)
+        .clamp(0.0, 90.0)
+        .toDouble();
     return SizedBox(
-      height: wide ? height + 24 : height,
+      height: (wide ? height + 24 : height) + more,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.symmetric(
@@ -179,9 +189,8 @@ class EmptyHint extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-      child: SizedBox(
-        height: 96,
-        width: double.infinity,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 96, minWidth: double.infinity),
         child: Center(
           child: loading
               ? const SizedBox(
@@ -199,7 +208,6 @@ class EmptyHint extends StatelessWidget {
     );
   }
 }
-
 
 class XtifyLogo extends StatelessWidget {
   final double size;
@@ -240,6 +248,7 @@ class FadeSlideIn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: duration,

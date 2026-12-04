@@ -12,11 +12,6 @@ import io.flutter.plugin.common.MethodChannel.Result;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Hands the app's master key to the Android Keystore for safekeeping. This is a plugin and not
- * code in MainActivity because the audio service can start its own Flutter engine without any
- * activity, and that engine needs the key as well.
- */
 public final class XtifyVaultPlugin implements FlutterPlugin, MethodCallHandler {
     private static final String CHANNEL = "xtify/vault";
 

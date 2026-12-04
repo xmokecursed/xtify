@@ -1,6 +1,9 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import '../desktop/desktop_scope.dart' show isDesktopPlatform;
+import 'accent.dart';
+
+export 'accent.dart';
 
 class AppColors {
   static const Color black = Color(0xFF000000);
@@ -8,11 +11,13 @@ class AppColors {
   static const Color card = Color(0xFF1C1C1E);
   static const Color border = Color(0xFF2C2C2E);
   static const Color textSecondary = Color(0xFF9A9AA0);
-  static const Color textTertiary = Color(0xFF636368);
+  static const Color textTertiary = Color(0xFF86868C);
 
   static const Color hairline = Color(0x1FFFFFFF);
   static const Color highlight = Color(0x14FFFFFF);
 }
+
+const VisualDensity kSongButtonDensity = VisualDensity(horizontal: -1.0, vertical: 0.0);
 
 class AppRadius {
   static const double art = 14;
@@ -24,6 +29,9 @@ class AppMotion {
   static const Duration fast = Duration(milliseconds: 180);
   static const Duration medium = Duration(milliseconds: 320);
   static const Curve curve = Curves.easeOutCubic;
+
+  static Duration scaled(BuildContext context, Duration duration) =>
+      MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
 }
 
 class AppSpacing {
@@ -52,15 +60,15 @@ class DesktopFadeTransitionsBuilder extends PageTransitionsBuilder {
   }
 }
 
-ThemeData buildAppTheme() {
-  const scheme = ColorScheme.dark(
-    primary: Colors.white,
-    onPrimary: Colors.black,
+ThemeData buildAppTheme({AppAccent accent = AppAccent.standard}) {
+  final scheme = ColorScheme.dark(
+    primary: accent.fill,
+    onPrimary: accent.onFill,
     secondary: AppColors.textSecondary,
     onSecondary: Colors.black,
     surface: AppColors.surface,
     onSurface: Colors.white,
-    error: Color(0xFFD0D0D6),
+    error: const Color(0xFFD0D0D6),
     onError: Colors.black,
   );
 
@@ -82,6 +90,7 @@ ThemeData buildAppTheme() {
     }),
     iconTheme: const IconThemeData(color: Colors.white),
     dividerColor: AppColors.border,
+    extensions: <ThemeExtension<dynamic>>[XtifyAccentTheme(accent)],
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.black,
       surfaceTintColor: Colors.transparent,
@@ -99,9 +108,10 @@ ThemeData buildAppTheme() {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.black,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: Colors.transparent,
+      indicatorColor: accent.soft,
+      indicatorShape: const StadiumBorder(),
       elevation: 0,
-      height: 64,
+      height: 68,
       labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
             fontSize: 11,
             letterSpacing: 0.2,
@@ -109,24 +119,24 @@ ThemeData buildAppTheme() {
                 ? FontWeight.w700
                 : FontWeight.w500,
             color: states.contains(WidgetState.selected)
-                ? Colors.white
+                ? accent.text
                 : AppColors.textTertiary,
           )),
       iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
             size: 24,
             color: states.contains(WidgetState.selected)
-                ? Colors.white
+                ? accent.text
                 : AppColors.textTertiary,
           )),
     ),
-    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+    bottomNavigationBarTheme: BottomNavigationBarThemeData(
       backgroundColor: AppColors.black,
-      selectedItemColor: Colors.white,
+      selectedItemColor: accent.text,
       unselectedItemColor: AppColors.textSecondary,
       type: BottomNavigationBarType.fixed,
       elevation: 0,
-      selectedLabelStyle: TextStyle(fontSize: 12),
-      unselectedLabelStyle: TextStyle(fontSize: 12),
+      selectedLabelStyle: const TextStyle(fontSize: 12),
+      unselectedLabelStyle: const TextStyle(fontSize: 12),
     ),
     textTheme: const TextTheme(
       bodyLarge: TextStyle(color: Colors.white),
@@ -144,8 +154,9 @@ ThemeData buildAppTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+        backgroundColor: accent.fill,
+        foregroundColor: accent.onFill,
+        minimumSize: const Size(64, 48),
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
@@ -154,12 +165,18 @@ ThemeData buildAppTheme() {
       style: OutlinedButton.styleFrom(
         foregroundColor: Colors.white,
         side: const BorderSide(color: AppColors.border),
+        minimumSize: const Size(64, 48),
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: Colors.white),
+      style: TextButton.styleFrom(foregroundColor: accent.text),
+    ),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: accent.text,
+      selectionColor: accent.fill.withValues(alpha: 0.4),
+      selectionHandleColor: accent.text,
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: AppColors.surface,
@@ -181,7 +198,7 @@ ThemeData buildAppTheme() {
     snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.card,
       contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
-      actionTextColor: Colors.white,
+      actionTextColor: accent.text,
       behavior: SnackBarBehavior.floating,
       width: isDesktopPlatform ? 480 : null,
       shape: RoundedRectangleBorder(
@@ -193,7 +210,10 @@ ThemeData buildAppTheme() {
       color: AppColors.card,
       surfaceTintColor: Colors.transparent,
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: Colors.white),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: accent.text,
+      linearTrackColor: const Color(0x33FFFFFF),
+    ),
     listTileTheme: const ListTileThemeData(
       iconColor: Colors.white,
       textColor: Colors.white,

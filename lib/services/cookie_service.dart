@@ -170,9 +170,6 @@ class CookieService {
   Future<void> _moveLegacyFile() async {
     try {
       final dir = await getApplicationSupportDirectory();
-      // The file an older version writes, and the one it writes first and then
-      // renames. A crash can leave only the second one behind, and it can hold
-      // the newest sign-in, so it is looked at like the first one.
       final present = <File>[];
       for (final name in const [_legacyFileName, '$_legacyFileName.tmp']) {
         final file = File('${dir.path}${Platform.pathSeparator}$name');
@@ -186,9 +183,6 @@ class CookieService {
         final text = await file.readAsString();
         final stored = await vault.readText(_jarName) ?? '';
         final hasStored = stored.trim().isNotEmpty;
-        // A plain file at this point was written by an older version, after the
-        // saved copy was made, so a sign-in in it is the newer one. The copy it
-        // replaces is kept aside until the next sign-in or sign-out.
         final take = text.trim().isNotEmpty &&
             (!hasStored ||
                 (_hasAuthLine(text) && !setEquals(_dataLines(text), _dataLines(stored))));

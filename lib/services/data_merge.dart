@@ -1,17 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-// Joins the saved data of two versions of Xtify.
-//
-// It is used when a copy written by an older version turns up next to the
-// encrypted data, for example after going back to an older Xtify and updating
-// again. That copy was written later, so it holds the newest changes. Nothing
-// is dropped: whatever either side has, the result has too.
 class DataMerge {
   DataMerge._();
 
-  // Playlists by id. A playlist that both sides have keeps its own details
-  // (title and so on) and gets the songs of both.
   static String playlists(String current, String older) => _join(
         current,
         older,
@@ -19,8 +11,6 @@ class DataMerge {
         (a, b) => <String, dynamic>{...a, 'tracks': _songs(a['tracks'], b['tracks'])},
       );
 
-  // The list of downloads by song id. When both sides know a song, the entry
-  // whose file is still there wins, and the saved one if both files are.
   static String downloads(
     String current,
     String older, {
@@ -35,7 +25,6 @@ class DataMerge {
     );
   }
 
-  // Import reports by id. A report never changes once it is finished.
   static String reports(String current, String older) => _join(
         current,
         older,
@@ -43,11 +32,6 @@ class DataMerge {
         (a, b) => a,
       );
 
-  // The three lists below are rolling windows, and [keep] is the same limit the
-  // store applies the next time something is added to them.
-
-  // Recently played songs, newest first. The older version played them later,
-  // so they go on top.
   static List<String> history(List<String> current, List<String> older, {int keep = 30}) {
     final seen = <String>{};
     final out = <String>[];
@@ -58,7 +42,6 @@ class DataMerge {
     return out.take(keep).toList();
   }
 
-  // Search history, newest first.
   static List<String> queries(List<String> current, List<String> older, {int keep = 15}) {
     final seen = <String>{};
     return [
@@ -67,7 +50,6 @@ class DataMerge {
     ].take(keep).toList();
   }
 
-  // Play counts per artist. The counts add up, the latest play and its picture win.
   static List<String> artistStats(List<String> current, List<String> older, {int keep = 100}) {
     final byName = <String, Map<String, dynamic>>{};
     final loose = <String>[];
@@ -105,8 +87,6 @@ class DataMerge {
     };
   }
 
-  // Two JSON lists of objects. Items of [older] that [current] does not have
-  // are added at the end, an item both have is combined by [combine].
   static String _join(
     String current,
     String older,

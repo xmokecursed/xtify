@@ -41,12 +41,6 @@ class HistoryService {
   static const String _artistKey = 'artist_stats';
   static const int _maxArtists = 100;
 
-  // The longest list that versions before 3.6.0 keep. A longer history is
-  // saved twice: the newest songs under the old name, and the whole list under
-  // a new one. An older version only ever sees and cuts the first copy, and
-  // the whole list is waiting when the newer version is installed again. Both
-  // are joined when the history is loaded, and a song that is in both is listed
-  // once.
   static const int _headSize = 30;
 
   final ValueNotifier<List<Track>> tracks = ValueNotifier<List<Track>>(const []);
@@ -100,9 +94,6 @@ class HistoryService {
     await _persist();
   }
 
-  // The size chosen in Settings. While that choice could not be read, the
-  // list keeps the length it has now, so it is never cut below that and it
-  // does not grow either.
   int _capFor(int length) {
     final settings = AppSettings.instance;
     final size = settings.historySize.value;
@@ -110,8 +101,6 @@ class HistoryService {
     return length;
   }
 
-  // Applies a smaller size at once. Settings calls it after the new size was
-  // saved and the person agreed to lose the oldest entries.
   Future<void> fit() async {
     final list = tracks.value;
     final cap = _capFor(list.length);
@@ -124,11 +113,6 @@ class HistoryService {
     final prefs = await SecurePrefs.getInstance();
     final all = tracks.value.map((x) => json.encode(x.toJson())).toList();
     final split = all.length > _headSize;
-    // The whole list goes first, then the short one that older versions read,
-    // and the whole list is only removed once everything is in the short one.
-    // At every moment each song is in at least one of them, so if Xtify stops
-    // in between, a few songs are listed twice and joined again at the next
-    // start, instead of being lost.
     if (split) await prefs.setStringList(_fullKey, all);
     await prefs.setStringList(_key, split ? all.sublist(0, _headSize) : all);
     if (!split && prefs.containsKey(_fullKey)) await prefs.remove(_fullKey);

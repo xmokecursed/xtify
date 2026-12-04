@@ -69,7 +69,6 @@ class DiscordPresenceService {
   DateTime _lastSend = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime _lastFail = DateTime.fromMillisecondsSinceEpoch(0);
 
-  // Follows the choice made in Settings: the presence runs only while it is on.
   void watch() {
     if (_watching || !isDesktopPlatform) return;
     _watching = true;
@@ -94,8 +93,6 @@ class DiscordPresenceService {
     _schedule();
   }
 
-  // Closes the connection to Discord, which removes the activity from the
-  // profile. Nothing is sent to Discord again until it is turned back on.
   void stop() {
     if (!_started) return;
     _started = false;

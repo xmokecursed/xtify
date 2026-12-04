@@ -252,9 +252,11 @@ class _SourceChip extends StatelessWidget {
         children: [
           const Icon(Icons.check_rounded, size: 16),
           const SizedBox(width: 6),
-          Text(
-            count == 1 ? '$name playlist' : '$count $name playlists',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          Flexible(
+            child: Text(
+              count == 1 ? '$name playlist' : '$count $name playlists',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
@@ -503,7 +505,12 @@ class _Stat extends StatelessWidget {
         children: [
           Text('$value', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(width: 6),
-          Text(label, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+          Flexible(
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            ),
+          ),
         ],
       ),
     );

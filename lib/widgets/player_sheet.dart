@@ -40,8 +40,6 @@ class _PlayerSheetState extends State<PlayerSheet> {
   final ValueNotifier<double> _extent = ValueNotifier<double>(_collapsedFraction);
   final DraggableScrollableController _ctl = DraggableScrollableController();
 
-  // The list inside the sheet. The small bar and the big player live in this
-  // one list, so it has to be back at the top whenever the sheet is down.
   ScrollController? _scroll;
   bool _rewindQueued = false;
 
@@ -56,10 +54,6 @@ class _PlayerSheetState extends State<PlayerSheet> {
 
   bool get _down => _extent.value <= _collapsedFraction + kPlayerSettle;
 
-  // Puts the list back at the top once the sheet is down. If the big player was
-  // scrolled before the sheet went down (the back button does that), the small
-  // bar would show the invisible middle of the big player: blank, and a drag on
-  // it would scroll that list instead of opening the sheet.
   void _queueRewind() {
     if (_rewindQueued) return;
     _rewindQueued = true;
@@ -119,7 +113,6 @@ class _PlayerSheetState extends State<PlayerSheet> {
           },
           child: NotificationListener<ScrollNotification>(
             onNotification: (n) {
-              // Nothing should be scrolled while the sheet is down.
               if (n.depth == 0 && n.metrics.pixels > 0 && _down) _queueRewind();
               return false;
             },
@@ -266,65 +259,71 @@ class _PlayerSheetState extends State<PlayerSheet> {
           );
         }
 
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _expand,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 4, AppSpacing.screen, 6),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    ArtImage(
-                      url: mediaItem.artUri?.toString() ?? '',
-                      size: 44,
-                      radius: 10,
-                    ),
-                    const SizedBox(width: AppSpacing.gap),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            mediaItem.title,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.2,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            mediaItem.artist ?? 'Unknown Artist',
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 12.5,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+        return Semantics(
+          button: true,
+          hint: 'Opens the player',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _expand,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 4, AppSpacing.screen, 6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      ArtImage(
+                        url: mediaItem.artUri?.toString() ?? '',
+                        size: 44,
+                        radius: 10,
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    StreamBuilder<PlaybackState>(
-                      stream: h.playbackState,
-                      initialData: h.playbackState.valueOrNull,
-                      builder: (context, stateSnap) => _PlayPauseButton(
-                        playing: stateSnap.data?.playing ?? false,
-                        size: 40,
+                      const SizedBox(width: AppSpacing.gap),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              mediaItem.title,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              mediaItem.artist ?? 'Unknown Artist',
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 12.5,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                _MiniProgress(duration: mediaItem.duration, position: _position),
-              ],
+                      const SizedBox(width: 4),
+                      StreamBuilder<PlaybackState>(
+                        stream: h.playbackState,
+                        initialData: h.playbackState.valueOrNull,
+                        builder: (context, stateSnap) => _PlayPauseButton(
+                          playing: stateSnap.data?.playing ?? false,
+                          size: 40,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ExcludeSemantics(
+                    child: _MiniProgress(duration: mediaItem.duration, position: _position),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -421,25 +420,29 @@ class _PlayerSheetState extends State<PlayerSheet> {
                   final mediaItem = mediaItemSnapshot.data;
                   final duration = mediaItem?.duration ?? Duration.zero;
                   final PlaybackState playbackState = XtifyAudioHandler.instance.playbackState.value;
-                  return ProgressBar(
-                    progress: position,
-                    buffered: playbackState.bufferedPosition,
+                  return _SeekSemantics(
+                    position: position,
                     total: duration,
-                    onSeek: (position) async {
-                      await XtifyAudioHandler.instance.seek(position);
-                    },
-                    barHeight: 4.0,
-                    baseBarColor: Colors.white.withValues(alpha: 0.16),
-                    bufferedBarColor: Colors.white.withValues(alpha: 0.12),
-                    progressBarColor: Colors.white,
-                    thumbColor: Colors.white,
-                    thumbGlowColor: Colors.transparent,
-                    thumbRadius: 6.0,
-                    barCapShape: BarCapShape.round,
-                    timeLabelLocation: TimeLabelLocation.below,
-                    timeLabelTextStyle: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
+                    child: ProgressBar(
+                      progress: position,
+                      buffered: playbackState.bufferedPosition,
+                      total: duration,
+                      onSeek: (position) async {
+                        await XtifyAudioHandler.instance.seek(position);
+                      },
+                      barHeight: 4.0,
+                      baseBarColor: Colors.white.withValues(alpha: 0.16),
+                      bufferedBarColor: Colors.white.withValues(alpha: 0.12),
+                      progressBarColor: Colors.white,
+                      thumbColor: Colors.white,
+                      thumbGlowColor: Colors.transparent,
+                      thumbRadius: 6.0,
+                      barCapShape: BarCapShape.round,
+                      timeLabelLocation: TimeLabelLocation.below,
+                      timeLabelTextStyle: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   );
                 },
@@ -581,7 +584,9 @@ class _PlayPauseButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = context.accent;
     return Pressable(
+      label: playing ? 'Pause' : 'Play',
       haptic: true,
       scale: 0.9,
       debounce: const Duration(milliseconds: 120),
@@ -592,21 +597,27 @@ class _PlayPauseButton extends StatelessWidget {
           XtifyAudioHandler.instance.play();
         }
       },
-      child: Container(
-        width: size,
-        height: size,
-        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-        child: AnimatedSwitcher(
-          duration: AppMotion.fast,
-          transitionBuilder: (child, anim) => ScaleTransition(
-            scale: anim,
-            child: FadeTransition(opacity: anim, child: child),
-          ),
-          child: Icon(
-            playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            key: ValueKey(playing),
-            color: Colors.black,
-            size: size * 0.62,
+      child: SizedBox(
+        width: math.max(48.0, size),
+        height: math.max(44.0, size),
+        child: Center(
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(color: accent.fill, shape: BoxShape.circle),
+            child: AnimatedSwitcher(
+              duration: AppMotion.scaled(context, AppMotion.fast),
+              transitionBuilder: (child, anim) => ScaleTransition(
+                scale: anim,
+                child: FadeTransition(opacity: anim, child: child),
+              ),
+              child: Icon(
+                playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                key: ValueKey(playing),
+                color: accent.onFill,
+                size: size * 0.62,
+              ),
+            ),
           ),
         ),
       ),
@@ -641,6 +652,55 @@ class _MiniProgress extends StatelessWidget {
   }
 }
 
+class _SeekSemantics extends StatelessWidget {
+  final Duration position;
+  final Duration total;
+  final Widget child;
+
+  const _SeekSemantics({
+    required this.position,
+    required this.total,
+    required this.child,
+  });
+
+  static String _say(Duration d) {
+    final seconds = d.inSeconds < 0 ? 0 : d.inSeconds;
+    final minutes = seconds ~/ 60;
+    final rest = seconds % 60;
+    final secondsText = rest == 1 ? '1 second' : '$rest seconds';
+    if (minutes == 0) return secondsText;
+    final minutesText = minutes == 1 ? '1 minute' : '$minutes minutes';
+    return rest == 0 ? minutesText : '$minutesText $secondsText';
+  }
+
+  static Duration _step(Duration d) =>
+      Duration(seconds: (d.inSeconds < 0 ? 0 : d.inSeconds) ~/ 5 * 5);
+
+  Duration _moved(int seconds) {
+    final target = position + Duration(seconds: seconds);
+    if (target < Duration.zero) return Duration.zero;
+    if (target > total) return total;
+    return target;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final known = total > Duration.zero;
+    final here = _step(position);
+    return Semantics(
+      slider: true,
+      label: 'Song position',
+      value: known ? '${_say(here)} of ${_say(total)}' : _say(here),
+      increasedValue: known ? _say(_step(_moved(10))) : null,
+      decreasedValue: known ? _say(_step(_moved(-10))) : null,
+      onIncrease: known ? () => XtifyAudioHandler.instance.seek(_moved(10)) : null,
+      onDecrease: known ? () => XtifyAudioHandler.instance.seek(_moved(-10)) : null,
+      excludeSemantics: true,
+      child: child,
+    );
+  }
+}
+
 class _MainControls extends StatelessWidget {
   const _MainControls();
 
@@ -661,6 +721,7 @@ class _MainControls extends StatelessWidget {
           ),
         ),
         IconButton(
+          tooltip: 'Previous song',
           iconSize: 34,
           icon: const Icon(Icons.skip_previous_rounded),
           color: Colors.white,
@@ -675,6 +736,7 @@ class _MainControls extends StatelessWidget {
               _PlayPauseButton(playing: snapshot.data?.playing ?? false, size: 68),
         ),
         IconButton(
+          tooltip: 'Next song',
           iconSize: 34,
           icon: const Icon(Icons.skip_next_rounded),
           color: Colors.white,
@@ -717,9 +779,12 @@ class _ModeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final on = context.accent.text;
     return Tooltip(
       message: tooltip,
+      excludeFromSemantics: true,
       child: Pressable(
+        label: tooltip,
         haptic: true,
         debounce: const Duration(milliseconds: 150),
         onTap: onTap,
@@ -730,22 +795,22 @@ class _ModeButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               AnimatedSwitcher(
-                duration: AppMotion.fast,
+                duration: AppMotion.scaled(context, AppMotion.fast),
                 child: Icon(
                   icon,
                   key: ValueKey(icon),
                   size: 24,
-                  color: active ? Colors.white : AppColors.textTertiary,
+                  color: active ? on : AppColors.textTertiary,
                 ),
               ),
               const SizedBox(height: 4),
               AnimatedContainer(
-                duration: AppMotion.fast,
+                duration: AppMotion.scaled(context, AppMotion.fast),
                 width: 4,
                 height: 4,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: active ? Colors.white : Colors.transparent,
+                  color: active ? on : Colors.transparent,
                 ),
               ),
             ],
@@ -797,8 +862,8 @@ class PlayerActionRow extends StatelessWidget {
                   tooltip: 'Queue',
                   icon: Badge(
                     isLabelVisible: queue.isNotEmpty,
-                    backgroundColor: Colors.white,
-                    textColor: Colors.black,
+                    backgroundColor: context.accent.fill,
+                    textColor: context.accent.onFill,
                     label: Text('${queue.length}'),
                     child: const Icon(Icons.queue_music_rounded, size: 26),
                   ),
@@ -834,11 +899,11 @@ class AutoQueueGear extends StatelessWidget {
         return IconButton(
           tooltip: 'Auto queue settings',
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
           icon: Icon(
             Icons.settings_rounded,
             size: 22,
-            color: on ? Colors.white : AppColors.textSecondary,
+            color: on ? context.accent.text : AppColors.textSecondary,
           ),
           onPressed: () {
             HapticFeedback.selectionClick();
@@ -850,7 +915,6 @@ class AutoQueueGear extends StatelessWidget {
   }
 }
 
-// Next to the song the auto queue picked: sends that song away and looks for another.
 class AutoQueueRefresh extends StatelessWidget {
   const AutoQueueRefresh({super.key});
 
@@ -859,7 +923,7 @@ class AutoQueueRefresh extends StatelessWidget {
     return IconButton(
       tooltip: 'Pick another song',
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
       icon: const Icon(Icons.refresh_rounded, size: 22, color: AppColors.textSecondary),
       onPressed: () async {
         HapticFeedback.selectionClick();
@@ -1000,55 +1064,59 @@ class _ModeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      haptic: true,
-      scale: 0.98,
-      debounce: const Duration(milliseconds: 250),
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: AppMotion.fast,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: AppColors.card.withValues(alpha: 0.6),
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          border: Border.all(
-            color: selected ? Colors.white : AppColors.hairline,
-            width: selected ? 1.5 : 1,
+    final mark = context.accent.text;
+    return Semantics(
+      selected: selected ? true : null,
+      child: Pressable(
+        haptic: true,
+        scale: 0.98,
+        debounce: const Duration(milliseconds: 250),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: AppMotion.scaled(context, AppMotion.fast),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: AppColors.card.withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(
+              color: selected ? mark : AppColors.hairline,
+              width: selected ? 1.5 : 1,
+            ),
           ),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w600,
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            AnimatedSwitcher(
-              duration: AppMotion.fast,
-              child: Icon(
-                selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                key: ValueKey(selected),
-                size: 22,
-                color: selected ? Colors.white : AppColors.textTertiary,
+              const SizedBox(width: 12),
+              AnimatedSwitcher(
+                duration: AppMotion.scaled(context, AppMotion.fast),
+                child: Icon(
+                  selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                  key: ValueKey(selected),
+                  size: 22,
+                  color: selected ? mark : AppColors.textTertiary,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

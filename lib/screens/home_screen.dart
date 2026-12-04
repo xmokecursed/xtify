@@ -202,7 +202,11 @@ class _BusyDot extends StatelessWidget {
         width: 16,
         height: 16,
         child: busy
-            ? const CircularProgressIndicator(strokeWidth: 2, color: Colors.white70)
+            ? const CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white70,
+                semanticsLabel: 'Loading',
+              )
             : null,
       ),
     );
@@ -324,8 +328,6 @@ class _HeroState extends State<_Hero> {
 }
 
 final ButtonStyle _heroFilled = FilledButton.styleFrom(
-  backgroundColor: Colors.white,
-  foregroundColor: Colors.black,
   padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
   shape: const StadiumBorder(),
 );

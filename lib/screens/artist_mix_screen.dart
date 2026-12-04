@@ -45,50 +45,56 @@ class ArtistMixScreen extends StatelessWidget {
                         ),
                       ),
                     )
-                  : Column(
-                      children: [
-                        Padding(
+                  : ListView.builder(
+                      padding: const EdgeInsets.only(bottom: 140),
+                      itemCount: m.tracks.length + 1,
+                      itemBuilder: (context, i) {
+                        if (i > 0) {
+                          return TrackRow(
+                            track: m.tracks[i - 1],
+                            onTap: () => _play(context, m, start: i - 1),
+                            showMore: false,
+                          );
+                        }
+                        return Padding(
                           padding: const EdgeInsets.fromLTRB(
                               AppSpacing.screen, 8, AppSpacing.screen, 12),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Text(
+                                  '${m.tracks.length} songs',
+                                  style: const TextStyle(
+                                      fontSize: 13, color: AppColors.textSecondary),
+                                ),
+                              ),
                               Row(
                                 children: [
-                                  FilledButton.icon(
-                                    onPressed: () => _play(context, m),
-                                    icon: const Icon(Icons.play_arrow),
-                                    label: const Text('Play'),
+                                  Expanded(
+                                    child: FilledButton.icon(
+                                      onPressed: () => _play(context, m),
+                                      icon: const Icon(Icons.play_arrow_rounded),
+                                      label: const Text('Play'),
+                                    ),
                                   ),
-                                  const SizedBox(width: 12),
-                                  OutlinedButton.icon(
-                                    onPressed: () => _play(context, m, shuffle: true),
-                                    icon: const Icon(Icons.shuffle),
-                                    label: const Text('Shuffle'),
+                                  const SizedBox(width: AppSpacing.gap),
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: () => _play(context, m, shuffle: true),
+                                      icon: const Icon(Icons.shuffle_rounded),
+                                      label: const Text('Shuffle'),
+                                    ),
                                   ),
-                                  const Spacer(),
-                                  Text('${m.tracks.length} songs',
-                                      style: const TextStyle(
-                                          fontSize: 13, color: AppColors.textSecondary)),
                                 ],
                               ),
                               const SizedBox(height: 12),
                               PlaylistDownloadBar(tracks: m.tracks),
                             ],
                           ),
-                        ),
-                        Expanded(
-                          child: ListView.builder(
-                            padding: const EdgeInsets.only(bottom: 140),
-                            itemCount: m.tracks.length,
-                            itemBuilder: (context, i) => TrackRow(
-                              track: m.tracks[i],
-                              onTap: () => _play(context, m, start: i),
-                              showMore: false,
-                            ),
-                          ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
               const PlayerSheet(),
             ],

@@ -280,28 +280,34 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = context.accent;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Tooltip(
-        message: label,
-        waitDuration: const Duration(milliseconds: 400),
-        child: Pressable(
-          scale: 0.94,
-          focusRadius: 12,
-          hoverTint: !selected,
-          debounce: const Duration(milliseconds: 150),
-          onTap: onTap,
-          child: Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: selected ? const Color(0x24FFFFFF) : null,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              selected ? (selectedIcon ?? icon) : icon,
-              size: 26,
-              color: selected ? Colors.white : AppColors.textSecondary,
+      child: Semantics(
+        selected: selected ? true : null,
+        child: Tooltip(
+          message: label,
+          excludeFromSemantics: true,
+          waitDuration: const Duration(milliseconds: 400),
+          child: Pressable(
+            label: label,
+            scale: 0.94,
+            focusRadius: 12,
+            hoverTint: !selected,
+            debounce: const Duration(milliseconds: 150),
+            onTap: onTap,
+            child: Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: selected ? accent.soft : null,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                selected ? (selectedIcon ?? icon) : icon,
+                size: 26,
+                color: selected ? accent.text : AppColors.textSecondary,
+              ),
             ),
           ),
         ),

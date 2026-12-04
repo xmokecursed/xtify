@@ -9,7 +9,6 @@ import java.security.KeyStore;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 
-/** The AES-GCM key kept inside the Android Keystore. */
 final class DeviceKeys implements KeyBox.Keys {
     private static final String PROVIDER = "AndroidKeyStore";
     private static final String ALIAS = "xtify_vault_master_v1";

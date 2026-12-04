@@ -33,8 +33,6 @@ class LyricsController extends ChangeNotifier {
   bool _first = true;
   bool _disposed = false;
 
-  // The full screen page always loads lyrics. The card in the player loads
-  // them only when asked, unless the person chose in Settings to always load.
   bool get _auto => follow || AppSettings.instance.lyricsAuto.value;
 
   LyricsPhase get phase => _phase;

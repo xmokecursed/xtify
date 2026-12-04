@@ -62,35 +62,17 @@ class _SearchScreenState extends State<SearchScreen> {
                   child: Center(
                     child: Padding(
                       padding: EdgeInsets.all(48),
-                      child: CircularProgressIndicator(color: Colors.white),
+                      child: CircularProgressIndicator(semanticsLabel: 'Searching'),
                     ),
                   ),
                 )
               else if (state is SearchFailure)
-                const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                        horizontal: AppSpacing.screen, vertical: 40),
-                    child: Column(
-                      children: [
-                        Icon(Icons.error_outline,
-                            color: AppColors.textSecondary, size: 44),
-                        SizedBox(height: 14),
-                        Text(
-                          'Search failed',
-                          style: TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w700),
-                        ),
-                        SizedBox(height: 6),
-                        Text(
-                          'Check your connection and try again.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              fontSize: 14, color: AppColors.textSecondary),
-                        ),
-                      ],
-                    ),
-                  ),
+                SliverToBoxAdapter(
+                  child: _SearchFailed(onRetry: () {
+                    final query = _controller.text.trim();
+                    if (query.isEmpty) return;
+                    context.read<SearchBloc>().add(SearchTracks(query));
+                  }),
                 )
               else if (state is SearchSuccess) ...[
                 if (PlaylistService.instance.search(state.query).isNotEmpty)
@@ -124,6 +106,47 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 }
 
+class _SearchFailed extends StatelessWidget {
+  final VoidCallback onRetry;
+  const _SearchFailed({required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen, vertical: 40),
+      child: Column(
+        children: [
+          Semantics(
+            liveRegion: true,
+            child: const Column(
+              children: [
+                Icon(Icons.error_outline, color: AppColors.textSecondary, size: 44),
+                SizedBox(height: 14),
+                Text(
+                  'Search failed',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'Check your connection and try again.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          OutlinedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: const Text('Try again'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _LoadMoreFooter extends StatelessWidget {
   final SearchSuccess state;
   const _LoadMoreFooter({required this.state});
@@ -137,7 +160,11 @@ class _LoadMoreFooter extends StatelessWidget {
             ? const SizedBox(
                 width: 24,
                 height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white54),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white54,
+                  semanticsLabel: 'Loading more songs',
+                ),
               )
             : state.hasMore && state.tracks.isNotEmpty
                 ? OutlinedButton(
@@ -262,7 +289,9 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
         borderRadius: BorderRadius.circular(16),
         color: AppColors.card,
         border: Border.all(
-          color: _focus.hasFocus ? Colors.white24 : AppColors.hairline,
+          color: _focus.hasFocus
+              ? context.accent.text.withValues(alpha: 0.5)
+              : AppColors.hairline,
         ),
       ),
       child: TextField(
@@ -280,6 +309,7 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
           suffixIcon: _controller.text.isEmpty
               ? null
               : IconButton(
+                  tooltip: 'Clear search',
                   icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
                   onPressed: _clear,
                 ),
@@ -318,6 +348,7 @@ class _RecentSearches extends StatelessWidget {
                 leading: const Icon(Icons.history, color: AppColors.textSecondary),
                 title: Text(q, maxLines: 1, overflow: TextOverflow.ellipsis),
                 trailing: IconButton(
+                  tooltip: 'Remove $q from recent searches',
                   icon: const Icon(Icons.close, size: 20, color: AppColors.textSecondary),
                   onPressed: () => SearchHistoryService.instance.remove(q),
                 ),

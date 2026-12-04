@@ -6,9 +6,6 @@ import '../theme/app_theme.dart';
 import '../widgets/layout.dart';
 import '../widgets/player_sheet.dart';
 
-// What Xtify has learned about the person's taste, as plain lists with the
-// points behind them, and the songs and artists they said they are not
-// interested in. Nothing here is hidden from the person who owns it.
 class TasteScreen extends StatefulWidget {
   const TasteScreen({super.key});
 

@@ -37,8 +37,8 @@ class DownloadButton extends StatelessWidget {
         final task = svc.tasks.value[track.id];
         if (svc.isDownloaded(track.id)) {
           icon = Icon(Icons.download_done,
-              key: const ValueKey('done'), size: size, color: Colors.white);
-          tip = 'Downloaded';
+              key: const ValueKey('done'), size: size, color: context.accent.text);
+          tip = '${track.title} is downloaded';
           onTap = () => say(
                 'Saved on this device',
                 action: SnackBarAction(
@@ -49,12 +49,12 @@ class DownloadButton extends StatelessWidget {
         } else if (task != null && task.status != DownloadStatus.failed) {
           icon = _ProgressRing(
               key: const ValueKey('busy'), size: size, progress: _progressOf(task));
-          tip = 'Cancel download';
+          tip = 'Cancel download of ${track.title}';
           onTap = () => svc.cancel(track.id);
         } else if (task != null) {
           icon = Icon(Icons.error_outline,
               key: const ValueKey('failed'), size: size, color: Colors.white60);
-          tip = 'Download failed, tap to retry';
+          tip = 'Download of ${track.title} failed, tap to retry';
           onTap = () {
             svc.enqueue(track);
             say('Retrying "${track.title}"');
@@ -62,14 +62,14 @@ class DownloadButton extends StatelessWidget {
         } else {
           icon = Icon(Icons.download_outlined,
               key: const ValueKey('idle'), size: size, color: Colors.white);
-          tip = 'Download';
+          tip = 'Download ${track.title}';
           onTap = () {
             svc.enqueue(track);
             say('Downloading "${track.title}"');
           };
         }
         return IconButton(
-          visualDensity: VisualDensity.compact,
+          visualDensity: kSongButtonDensity,
           tooltip: tip,
           onPressed: onTap,
           icon: AnimatedSwitcher(
@@ -111,10 +111,10 @@ class _ProgressRing extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           if (value == null)
-            const SizedBox.expand(
+            SizedBox.expand(
               child: CircularProgressIndicator(
                 strokeWidth: 2.4,
-                color: Colors.white,
+                color: context.accent.text,
                 backgroundColor: Colors.white24,
               ),
             )
@@ -127,7 +127,7 @@ class _ProgressRing extends StatelessWidget {
                 child: CircularProgressIndicator(
                   value: v,
                   strokeWidth: 2.4,
-                  color: Colors.white,
+                  color: context.accent.text,
                   backgroundColor: Colors.white24,
                 ),
               ),
@@ -291,11 +291,13 @@ class PlaylistDownloadBar extends StatelessWidget {
               children: [
                 const Icon(Icons.download_done, size: 18, color: AppColors.textSecondary),
                 const SizedBox(width: 8),
-                Text(
-                  playable.length == 1
-                      ? 'The song is downloaded'
-                      : 'All ${playable.length} songs are downloaded',
-                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                Expanded(
+                  child: Text(
+                    playable.length == 1
+                        ? 'The song is downloaded'
+                        : 'All ${playable.length} songs are downloaded',
+                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  ),
                 ),
               ],
             ),
@@ -595,6 +597,12 @@ class DownloadQueueSection extends StatelessWidget {
       valueListenable: DownloadService.instance.tasks,
       builder: (context, tasks, _) {
         final list = tasks.values.toList();
+        final waiting =
+            list.where((t) => t.status != DownloadStatus.failed).toList();
+        final failed =
+            list.where((t) => t.status == DownloadStatus.failed).toList();
+        final listed = [...waiting.take(4), ...failed.take(2)];
+        final more = list.length - listed.length;
         return AnimatedSize(
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
@@ -613,7 +621,17 @@ class DownloadQueueSection extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                               color: AppColors.textSecondary)),
                     ),
-                    for (final t in list) _QueueRow(task: t),
+                    for (final t in listed) _QueueRow(task: t),
+                    if (more > 0)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.screen, 4, AppSpacing.screen, 4),
+                        child: Text(
+                          more == 1 ? 'and 1 more' : 'and $more more',
+                          style: const TextStyle(
+                              fontSize: 13, color: AppColors.textSecondary),
+                        ),
+                      ),
                     const Divider(height: 16),
                   ],
                 ),
@@ -744,59 +762,61 @@ Future<void> showDownloadFolderSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     builder: (sheetContext) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(
-                AppSpacing.screen, 20, AppSpacing.screen, 4),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text('Download folder',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(
+                  AppSpacing.screen, 20, AppSpacing.screen, 4),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Download folder',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screen, 0, AppSpacing.screen, 12),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: ValueListenableBuilder<String>(
-                valueListenable: svc.folder,
-                builder: (_, p, _) => Text(
-                  'Now: $p\nSongs you already downloaded stay where they are.',
-                  style: const TextStyle(
-                      fontSize: 13, color: AppColors.textSecondary),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screen, 0, AppSpacing.screen, 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: ValueListenableBuilder<String>(
+                  valueListenable: svc.folder,
+                  builder: (_, p, _) => Text(
+                    'Now: $p\nSongs you already downloaded stay where they are.',
+                    style: const TextStyle(
+                        fontSize: 13, color: AppColors.textSecondary),
+                  ),
                 ),
               ),
             ),
-          ),
-          ListTile(
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-            leading: const Icon(Icons.folder_open),
-            title: const Text('Choose a folder'),
-            onTap: () => choose(sheetContext),
-          ),
-          ValueListenableBuilder<bool>(
-            valueListenable: svc.customFolder,
-            builder: (_, custom, _) => custom
-                ? ListTile(
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-                    leading: const Icon(Icons.restore),
-                    title: const Text('Use the default (app storage)'),
-                    onTap: () async {
-                      Navigator.pop(sheetContext);
-                      await svc.setFolder(null);
-                      messenger.showSnackBar(const SnackBar(
-                          content: Text('New downloads will be saved in app storage')));
-                    },
-                  )
-                : const SizedBox.shrink(),
-          ),
-          const SizedBox(height: 8),
-        ],
+            ListTile(
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+              leading: const Icon(Icons.folder_open),
+              title: const Text('Choose a folder'),
+              onTap: () => choose(sheetContext),
+            ),
+            ValueListenableBuilder<bool>(
+              valueListenable: svc.customFolder,
+              builder: (_, custom, _) => custom
+                  ? ListTile(
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+                      leading: const Icon(Icons.restore),
+                      title: const Text('Use the default (app storage)'),
+                      onTap: () async {
+                        Navigator.pop(sheetContext);
+                        await svc.setFolder(null);
+                        messenger.showSnackBar(const SnackBar(
+                            content: Text('New downloads will be saved in app storage')));
+                      },
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     ),
   );

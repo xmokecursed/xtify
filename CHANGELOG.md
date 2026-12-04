@@ -2,6 +2,17 @@
 All notable changes to **Xtify** are recorded here, newest first.
 ---
 
+## 4.1.0 - 2026-12-04
+
+**UX fix** - Accessibility, bigger touch targets and an optional accent colour
+
+- Screen readers now get proper names for the player buttons, song rows, Favourite, Download and More buttons, and the seek bar can be read and moved.
+- Buttons and rows are easier to hit, and everything keeps fitting at large text sizes and with "remove animations" turned on.
+- The song that is playing is marked in every list.
+- New Appearance setting with an accent colour. White keeps Xtify black and white; Red, Orange, Green, Blue and Purple are optional.
+- Playlist and Downloads pages now scroll as one piece, so the buttons, filter and download queue can no longer squeeze the song list. The artist mix header fits on narrow screens.
+- A part of the screen that fails to load now says so instead of showing a grey box, and Search has a Try again button.
+
 ## 4.0.1 - 2026-12-02
 
 **Fix** - Player bar no longer goes blank after closing the player
