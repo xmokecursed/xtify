@@ -19,7 +19,7 @@ class NowPlayingPanel extends StatelessWidget {
       margin: const EdgeInsets.only(left: 8),
       decoration: BoxDecoration(
         color: const Color(0xFF0D0D0D),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(context.rounded(14)),
         border: Border.all(color: AppColors.hairline),
       ),
       child: StreamBuilder<MediaItem?>(

@@ -22,7 +22,7 @@ class OfflineBanner extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
                   color: AppColors.card,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(context.rounded(12)),
                   border: Border.all(color: AppColors.border),
                 ),
                 child: const Row(

@@ -169,14 +169,14 @@ class _StorageBannerState extends State<StorageBanner> {
           padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 8, AppSpacing.screen, 8),
           child: Material(
             color: AppColors.card,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(context.rounded(14)),
             child: InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(context.rounded(14)),
               onTap: _open,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(context.rounded(14)),
                   border: Border.all(color: AppColors.hairline),
                 ),
                 child: Row(

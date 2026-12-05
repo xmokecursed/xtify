@@ -34,6 +34,13 @@ const String _infoAccent =
     'Cost: nothing. Only the name of the colour is saved, encrypted like your other '
     'settings.';
 
+const String _infoLook =
+    'Classic is the normal Xtify look. Rack is an experimental look: graphite panels, '
+    'thin lines and small lights, like audio gear. It may have rough edges, and you '
+    'can switch back at any time. Nothing in the app changes except how it looks. '
+    'Cost: nothing. Only the name of the design is saved, encrypted like your other '
+    'settings.';
+
 const String _infoAutoQueue =
     'Chooses what Xtify adds when your queue and playlist run out. '
     'Similar songs follows the style of the song that is playing. '
@@ -480,6 +487,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return SettingsGroup(
       title: 'Appearance',
       children: [
+        ValueListenableBuilder<AppLook>(
+          valueListenable: _s.look,
+          builder: (context, look, _) => SettingRow(
+            title: 'Design',
+            subtitle: 'Classic is the usual look. Rack is experimental.',
+            info: _infoLook,
+            below: OptionPills<AppLook>(
+              options: AppLook.values,
+              selected: look,
+              label: (choice) => choice.name,
+              onPick: (choice) => _remember(_s.setLook(choice)),
+            ),
+          ),
+        ),
         ValueListenableBuilder<AppAccent>(
           valueListenable: _s.accent,
           builder: (context, accent, _) => SettingRow(

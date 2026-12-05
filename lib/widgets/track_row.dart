@@ -11,6 +11,7 @@ import 'favourite_button.dart';
 import 'media_tile.dart';
 import 'play_helper.dart';
 import 'playlist_sheets.dart';
+import 'rack.dart';
 
 class TrackRow extends StatelessWidget {
   final Track track;
@@ -51,6 +52,17 @@ class TrackRow extends StatelessWidget {
   Widget _row(BuildContext context, bool current) {
     final wide = DesktopScope.isWide(context);
     final hasEnd = showFavourite || showDownload || showMore || trailing != null;
+    final rack = context.rack;
+    final title = Text(
+      track.title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: current && !rack ? context.accent.text : Colors.white,
+      ),
+    );
     final tile = InkWell(
       hoverColor: wide ? AppColors.highlight : null,
       onTap: playableNow(track)
@@ -72,16 +84,16 @@ class TrackRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    track.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: current ? context.accent.text : Colors.white,
-                    ),
-                  ),
+                  if (rack && current)
+                    Row(
+                      children: [
+                        const Led(lit: true, size: 7),
+                        const SizedBox(width: 8),
+                        Expanded(child: title),
+                      ],
+                    )
+                  else
+                    title,
                   const SizedBox(height: 3),
                   Text(
                     track.artist.isEmpty
@@ -110,7 +122,15 @@ class TrackRow extends StatelessWidget {
       ),
     );
     final row = Semantics(selected: current ? true : null, child: tile);
-    if (!wide) return row;
+    if (!wide) {
+      if (!rack) return row;
+      return DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: RackColors.line)),
+        ),
+        child: row,
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen, vertical: 3),
       child: CallbackShortcuts(
@@ -123,12 +143,22 @@ class TrackRow extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
           onSecondaryTap: () => showTrackOptions(context, track),
-          child: Material(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(12),
-            clipBehavior: Clip.antiAlias,
-            child: row,
-          ),
+          child: rack
+              ? Material(
+                  color: RackColors.panel,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(RackColors.radius),
+                    side: const BorderSide(color: RackColors.line),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: row,
+                )
+              : Material(
+                  color: AppColors.card,
+                  borderRadius: BorderRadius.circular(12),
+                  clipBehavior: Clip.antiAlias,
+                  child: row,
+                ),
         ),
       ),
     );
@@ -151,7 +181,7 @@ class _RowArt extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: const Color(0x8C000000),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(context.rounded(8)),
               ),
               child: Center(
                 child: Icon(

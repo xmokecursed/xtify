@@ -280,7 +280,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                                           contentPadding:
                                               const EdgeInsets.symmetric(vertical: 12),
                                           border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(14),
+                                            borderRadius: BorderRadius.circular(context.rounded(14)),
                                             borderSide: BorderSide.none,
                                           ),
                                         ),
@@ -303,7 +303,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                                         height: 48,
                                         decoration: BoxDecoration(
                                           color: AppColors.card,
-                                          borderRadius: BorderRadius.circular(14),
+                                          borderRadius: BorderRadius.circular(context.rounded(14)),
                                         ),
                                         child: Icon(
                                           Icons.sort_rounded,

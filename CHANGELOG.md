@@ -2,6 +2,16 @@
 All notable changes to **Xtify** are recorded here, newest first.
 ---
 
+## 4.2.0 - 2026-12-05
+
+**Feature** - Experimental Rack design (optional)
+
+- New Design choice in Settings, under Appearance. Classic is the normal Xtify look and stays the default. Rack is an experimental look with graphite panels, thin lines and small lights, like audio gear.
+- Rack uses capital section titles with a thin line, sharper corners, a row of lights as the progress bar on the small player, a light on the song that is playing and on Shuffle and Repeat, and a status line in the big player.
+- Buttons, menus, dialogs, notices and the bottom bar follow the design too, on Android and Windows. The lights use your accent colour (green when the accent is White).
+- Rack is experimental and may have rough edges. Switch back to Classic at any time and everything looks as before.
+- Only the name of the design is saved, encrypted like your other settings.
+
 ## 4.1.0 - 2026-12-04
 
 **UX fix** - Accessibility, bigger touch targets and an optional accent colour

@@ -9,6 +9,7 @@ import '../widgets/favourite_button.dart';
 import '../widgets/media_tile.dart';
 import '../widgets/player_sheet.dart';
 import '../widgets/pressable.dart';
+import '../widgets/rack.dart';
 import 'app_nav.dart';
 
 class DesktopPlayerBar extends StatelessWidget {
@@ -19,9 +20,13 @@ class DesktopPlayerBar extends StatelessWidget {
     return Container(
       height: 92,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: const BoxDecoration(
-        color: Color(0xFF080808),
-        border: Border(top: BorderSide(color: AppColors.hairline)),
+      decoration: BoxDecoration(
+        color: context.rack ? RackColors.panel : const Color(0xFF080808),
+        border: Border(
+          top: BorderSide(
+            color: context.rack ? RackColors.line : AppColors.hairline,
+          ),
+        ),
       ),
       child: const Row(
         children: [
@@ -216,13 +221,15 @@ class _BarIcon extends StatelessWidget {
           if (active)
             Positioned(
               bottom: -8,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: accent.text,
-                  shape: BoxShape.circle,
-                ),
-                child: const SizedBox(width: 4, height: 4),
-              ),
+              child: context.rack
+                  ? const Led(lit: true, size: 6)
+                  : DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: accent.text,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const SizedBox(width: 4, height: 4),
+                    ),
             ),
         ],
       ),
@@ -239,19 +246,24 @@ class _PlayButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = context.accent;
     final label = playing ? 'Pause (Space)' : 'Play (Space)';
+    final rack = context.rack;
     return Tooltip(
       message: label,
       excludeFromSemantics: true,
       child: Pressable(
         label: label,
         scale: 0.94,
-        focusRadius: 22,
+        focusRadius: context.rounded(22),
         debounce: const Duration(milliseconds: 120),
         onTap: XtifyAudioHandler.instance.togglePlayPause,
         child: Container(
           width: 44,
           height: 44,
-          decoration: BoxDecoration(color: accent.fill, shape: BoxShape.circle),
+          decoration: BoxDecoration(
+            color: accent.fill,
+            shape: rack ? BoxShape.rectangle : BoxShape.circle,
+            borderRadius: rack ? BorderRadius.circular(RackColors.radius) : null,
+          ),
           child: Icon(
             playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
             color: accent.onFill,
@@ -296,12 +308,14 @@ class _BarProgressState extends State<_BarProgress> {
               thumbColor: Colors.white,
               thumbGlowColor: Colors.transparent,
               thumbRadius: 5,
-              barCapShape: BarCapShape.round,
+              barCapShape: context.rack ? BarCapShape.square : BarCapShape.round,
               timeLabelLocation: TimeLabelLocation.sides,
-              timeLabelTextStyle: const TextStyle(
-                fontSize: 11.5,
-                color: AppColors.textSecondary,
-              ),
+              timeLabelTextStyle: context.rack
+                  ? rackTime
+                  : const TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.textSecondary,
+                    ),
             );
           },
         );

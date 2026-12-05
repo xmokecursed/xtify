@@ -258,7 +258,7 @@ class PlaylistDownloadBar extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
             decoration: BoxDecoration(
               color: AppColors.card,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(context.rounded(14)),
             ),
             child: Row(
               children: [
@@ -414,9 +414,9 @@ class _DownloadBannerState extends State<DownloadBanner> {
   }
 }
 
-BoxDecoration _cardDecoration() => BoxDecoration(
+BoxDecoration _cardDecoration(BuildContext context) => BoxDecoration(
       color: AppColors.card,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(context.rounded(16)),
       border: Border.all(color: AppColors.border),
       boxShadow: [
         BoxShadow(
@@ -444,10 +444,10 @@ class _ActiveCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(context.rounded(16)),
         onTap: () => _openDownloads(context),
         child: Container(
-          decoration: _cardDecoration(),
+          decoration: _cardDecoration(context),
           padding: const EdgeInsets.fromLTRB(10, 10, 4, 10),
           child: Row(
             children: [
@@ -465,7 +465,7 @@ class _ActiveCard extends StatelessWidget {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.45),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(context.rounded(10)),
                         ),
                         child: Text(
                           '${(v * 100).round()}%',
@@ -526,10 +526,10 @@ class _ResultCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(context.rounded(16)),
         onTap: ok ? () => _openDownloads(context) : null,
         child: Container(
-          decoration: _cardDecoration(),
+          decoration: _cardDecoration(context),
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
           child: Row(
             children: [
@@ -542,7 +542,9 @@ class _ResultCard extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
+                    shape: context.rack ? BoxShape.rectangle : BoxShape.circle,
+                    borderRadius:
+                        context.rack ? BorderRadius.circular(RackColors.radius) : null,
                     color: (ok ? Colors.white : Colors.white60)
                         .withValues(alpha: 0.18),
                   ),

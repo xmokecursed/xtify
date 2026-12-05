@@ -40,14 +40,16 @@ class ArtImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final corner =
+        circular && !context.rack ? size / 2 : context.rounded(radius);
     return ClipRRect(
-      borderRadius: BorderRadius.circular(circular ? size / 2 : radius),
+      borderRadius: BorderRadius.circular(corner),
       child: Container(
         width: size,
         height: size,
         color: AppColors.card,
         foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(circular ? size / 2 : radius),
+          borderRadius: BorderRadius.circular(corner),
           border: Border.all(color: AppColors.hairline),
         ),
         child: url.isEmpty
@@ -108,16 +110,17 @@ class MediaTile extends StatelessWidget {
     this.onPlay,
   });
 
-  Widget _wide() {
-    final align = circular ? CrossAxisAlignment.center : CrossAxisAlignment.start;
-    final textAlign = circular ? TextAlign.center : TextAlign.start;
+  Widget _wide(BuildContext outer) {
+    final centred = circular && !outer.rack;
+    final align = centred ? CrossAxisAlignment.center : CrossAxisAlignment.start;
+    final textAlign = centred ? TextAlign.center : TextAlign.start;
     return SizedBox(
       width: size + 24,
       child: HoverBuilder(
         builder: (context, hovered) => Pressable(
           onTap: onTap,
           onLongPress: onLongPress,
-          focusRadius: 14,
+          focusRadius: context.rounded(14),
           hoverTint: true,
           scale: 0.98,
           child: Padding(
@@ -157,7 +160,12 @@ class MediaTile extends StatelessWidget {
                                   height: 44,
                                   decoration: BoxDecoration(
                                     color: context.accent.fill,
-                                    shape: BoxShape.circle,
+                                    shape: context.rack
+                                        ? BoxShape.rectangle
+                                        : BoxShape.circle,
+                                    borderRadius: context.rack
+                                        ? BorderRadius.circular(RackColors.radius)
+                                        : null,
                                     boxShadow: const [
                                       BoxShadow(
                                         color: Color(0x66000000),
@@ -222,9 +230,10 @@ class MediaTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (DesktopScope.isWide(context)) return _wide();
-    final align = circular ? CrossAxisAlignment.center : CrossAxisAlignment.start;
-    final textAlign = circular ? TextAlign.center : TextAlign.start;
+    if (DesktopScope.isWide(context)) return _wide(context);
+    final centred = circular && !context.rack;
+    final align = centred ? CrossAxisAlignment.center : CrossAxisAlignment.start;
+    final textAlign = centred ? TextAlign.center : TextAlign.start;
     return SizedBox(
       width: size,
       child: Pressable(

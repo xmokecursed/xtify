@@ -156,12 +156,18 @@ class XtifyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => SearchBloc(),
-      child: ValueListenableBuilder<AppAccent>(
-        valueListenable: AppSettings.instance.accent,
-        builder: (context, accent, _) => MaterialApp(
+      child: ListenableBuilder(
+        listenable: Listenable.merge([
+          AppSettings.instance.accent,
+          AppSettings.instance.look,
+        ]),
+        builder: (context, _) => MaterialApp(
           navigatorKey: AppNav.instance.rootKey,
           title: 'Xtify',
-          theme: buildAppTheme(accent: accent),
+          theme: buildAppTheme(
+            accent: AppSettings.instance.accent.value,
+            look: AppSettings.instance.look.value,
+          ),
           themeMode: ThemeMode.dark,
           scrollBehavior: const XtifyScrollBehavior(),
           builder: (context, child) {
@@ -349,8 +355,12 @@ class _MobileHomeState extends State<_MobileHome>
           ],
         ),
         bottomNavigationBar: DecoratedBox(
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: AppColors.hairline)),
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(
+                color: context.rack ? RackColors.line : AppColors.hairline,
+              ),
+            ),
           ),
           child: NavigationBar(
             selectedIndex: _selectedIndex,

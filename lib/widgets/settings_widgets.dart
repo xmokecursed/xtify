@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'rack.dart';
 
 class SettingsGroup extends StatelessWidget {
   final String title;
@@ -10,6 +11,38 @@ class SettingsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.rack) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 0, AppSpacing.screen, 22),
+        child: Material(
+          color: RackColors.panel,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(RackColors.radius),
+            side: const BorderSide(color: RackColors.line),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: Semantics(
+                  header: true,
+                  label: title,
+                  excludeSemantics: true,
+                  child: Text(title.toUpperCase(), style: rackLabel()),
+                ),
+              ),
+              const RackRule(),
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const RackRule(),
+                children[i],
+              ],
+            ],
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 0, AppSpacing.screen, 22),
       child: Column(
@@ -57,6 +90,7 @@ class InfoTip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final rack = context.rack;
     return Tooltip(
       message: message,
       triggerMode: TooltipTriggerMode.tap,
@@ -68,9 +102,9 @@ class InfoTip extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 20),
       textStyle: const TextStyle(fontSize: 13, height: 1.35, color: Colors.white),
       decoration: BoxDecoration(
-        color: AppColors.border,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.hairline),
+        color: rack ? RackColors.panel : AppColors.border,
+        borderRadius: BorderRadius.circular(context.rounded(12)),
+        border: Border.all(color: rack ? RackColors.edge : AppColors.hairline),
       ),
       child: const Padding(
         padding: EdgeInsets.all(8),
@@ -211,6 +245,44 @@ class OptionPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lead = leading;
+    if (context.rack) {
+      return Semantics(
+        button: true,
+        selected: selected,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(4),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: AppMotion.scaled(context, AppMotion.fast),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(4),
+              color: selected ? RackColors.bg : Colors.transparent,
+              border: Border.all(
+                color: selected ? RackColors.edge : RackColors.line,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                lead ?? Led(lit: selected, size: 7),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? RackColors.ink : RackColors.mute,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Semantics(
       button: true,
       selected: selected,

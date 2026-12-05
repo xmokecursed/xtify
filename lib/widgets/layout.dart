@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../desktop/desktop_scope.dart';
 import '../theme/app_theme.dart';
+import 'rack.dart';
 
 class ScreenHeader extends StatelessWidget {
   final String title;
@@ -21,6 +22,52 @@ class ScreenHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final end = trailing;
+    if (context.rack) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+            AppSpacing.screen, end == null ? 24 : 18, AppSpacing.screen, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                if (showLogo) ...[
+                  const XtifyLogo(size: 36),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    label: title,
+                    excludeSemantics: true,
+                    child: Text(
+                      title.toUpperCase(),
+                      style: rackLabel(
+                        color: RackColors.ink,
+                        size: 24,
+                        weight: FontWeight.w800,
+                        tracking: 0.1,
+                      ),
+                    ),
+                  ),
+                ),
+                ?end,
+              ],
+            ),
+            if (subtitle != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  subtitle!,
+                  style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                ),
+              ),
+            const SizedBox(height: 14),
+            const RackRule(),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: EdgeInsets.fromLTRB(
           AppSpacing.screen, end == null ? 24 : 18, AppSpacing.screen, 20),
@@ -74,6 +121,43 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.rack) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 0, AppSpacing.screen, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    label: title,
+                    excludeSemantics: true,
+                    child: Text(
+                      title.toUpperCase(),
+                      style: rackLabel(color: RackColors.ink, size: 13),
+                    ),
+                  ),
+                ),
+                ?trailing,
+              ],
+            ),
+            if (subtitle != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(
+                  subtitle!,
+                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                ),
+              ),
+            const SizedBox(height: 10),
+            const RackRule(),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 0, AppSpacing.screen, 14),
       child: Row(

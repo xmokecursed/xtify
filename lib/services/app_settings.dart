@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../theme/accent.dart';
+import '../theme/look.dart';
 import 'secure_prefs.dart';
 
 class AppSettings {
@@ -15,6 +16,7 @@ class AppSettings {
   static const String _learnKey = 'set_taste_learn';
   static const String _recsKey = 'set_taste_recs';
   static const String _accentKey = 'set_accent';
+  static const String _lookKey = 'set_look';
 
   static const int _historyMin = 5;
   static const int _historyMax = 1000;
@@ -36,6 +38,7 @@ class AppSettings {
   final ValueNotifier<bool> recommendations = ValueNotifier<bool>(true);
 
   final ValueNotifier<AppAccent> accent = ValueNotifier<AppAccent>(AppAccent.standard);
+  final ValueNotifier<AppLook> look = ValueNotifier<AppLook>(AppLook.classic);
 
   bool _historySizeKnown = false;
 
@@ -49,6 +52,7 @@ class AppSettings {
       learnTaste.value = prefs.getBool(_learnKey) ?? true;
       recommendations.value = prefs.getBool(_recsKey) ?? true;
       accent.value = AppAccent.byId(prefs.getString(_accentKey));
+      look.value = AppLook.byId(prefs.getString(_lookKey));
       mixCount.value = _number(prefs, _mixCountKey, defaultMixCount, 1, 50);
       mixSongs.value = _number(prefs, _mixSongsKey, defaultMixSongs, 5, 200);
       historySize.value =
@@ -93,6 +97,16 @@ class AppSettings {
       return await (await SecurePrefs.getInstance()).setString(_accentKey, choice.id);
     } catch (e) {
       debugPrint('settings: could not save $_accentKey: $e');
+      return false;
+    }
+  }
+
+  Future<bool> setLook(AppLook choice) async {
+    look.value = choice;
+    try {
+      return await (await SecurePrefs.getInstance()).setString(_lookKey, choice.id);
+    } catch (e) {
+      debugPrint('settings: could not save $_lookKey: $e');
       return false;
     }
   }

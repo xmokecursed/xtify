@@ -128,7 +128,7 @@ class _Content extends StatelessWidget {
         ),
         child: SpaceTogglesPlayback(
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(context.rounded(14)),
             child: Material(
               color: AppColors.surface,
               child: Row(
@@ -292,7 +292,7 @@ class _NavItem extends StatelessWidget {
           child: Pressable(
             label: label,
             scale: 0.94,
-            focusRadius: 12,
+            focusRadius: context.rounded(12),
             hoverTint: !selected,
             debounce: const Duration(milliseconds: 150),
             onTap: onTap,
@@ -300,8 +300,13 @@ class _NavItem extends StatelessWidget {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: selected ? accent.soft : null,
-                borderRadius: BorderRadius.circular(12),
+                color: selected
+                    ? (context.rack ? RackColors.panel : accent.soft)
+                    : null,
+                borderRadius: BorderRadius.circular(context.rounded(12)),
+                border: context.rack && selected
+                    ? Border.all(color: RackColors.edge)
+                    : null,
               ),
               child: Icon(
                 selected ? (selectedIcon ?? icon) : icon,
@@ -434,7 +439,7 @@ class _DesktopSearchFieldState extends State<DesktopSearchField> {
   Widget build(BuildContext context) {
     final focused = _nav.searchFocus.hasFocus;
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(context.rounded(24)),
           borderSide: BorderSide(color: color, width: width),
         );
     return TextField(

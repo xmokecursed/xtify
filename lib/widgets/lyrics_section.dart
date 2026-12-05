@@ -111,7 +111,7 @@ class LyricsBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: controller,
-      builder: (context, _) => compact ? _card() : _page(),
+      builder: (context, _) => compact ? _card(context) : _page(),
     );
   }
 
@@ -133,7 +133,7 @@ class LyricsBody extends StatelessWidget {
     );
   }
 
-  Widget _card() {
+  Widget _card(BuildContext context) {
     final found = _found;
     final Widget inner = found
         ? GestureDetector(
@@ -159,7 +159,7 @@ class LyricsBody extends StatelessWidget {
                 color: found
                     ? controller.tint
                     : AppColors.card.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(AppRadius.card),
+                borderRadius: BorderRadius.circular(context.rounded(AppRadius.card)),
                 border: found ? null : Border.all(color: AppColors.hairline),
               ),
               child: inner,
@@ -288,14 +288,14 @@ class _Pill extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = context.accent;
     return Pressable(
-      focusRadius: 20,
+      focusRadius: context.rounded(20),
       debounce: const Duration(milliseconds: 250),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         decoration: BoxDecoration(
           color: filled ? accent.fill : Colors.transparent,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(context.rounded(22)),
           border: filled ? null : Border.all(color: Colors.white38),
         ),
         child: Text(

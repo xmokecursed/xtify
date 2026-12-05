@@ -4,6 +4,7 @@ import '../desktop/desktop_scope.dart';
 import 'download_widgets.dart';
 import 'media_tile.dart';
 import 'pressable.dart';
+import 'rack.dart';
 import 'youtube_link.dart';
 import '../screens/queue_screen.dart';
 import '../models/track_model.dart';
@@ -171,68 +172,76 @@ class _PlayerSheetState extends State<PlayerSheet> {
       snapSizes: const [_collapsedFraction, _expandedFraction],
       builder: (context, scrollController) {
         _scroll = scrollController;
-        const radius = BorderRadius.vertical(top: Radius.circular(AppRadius.sheet));
-        return ClipRRect(
-          borderRadius: radius,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: const Color(0xFF0C0C0C).withValues(alpha: 0.66),
-                borderRadius: radius,
-                border: const Border(
-                  top: BorderSide(color: AppColors.hairline),
-                ),
-              ),
-              child: ValueListenableBuilder<double>(
-                valueListenable: _extent,
-                builder: (context, extent, child) {
-                  final feather = _bottomFade * _reveal(extent);
-                  return ShaderMask(
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (rect) {
-                      final start = rect.height <= 0
-                          ? 1.0
-                          : (1 - feather / rect.height).clamp(0.0, 1.0).toDouble();
-                      return LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: const [Colors.white, Colors.white, Colors.transparent],
-                        stops: [0.0, start, 1.0],
-                      ).createShader(rect);
-                    },
-                    child: child,
-                  );
-                },
-                child: ListView(
-                  controller: scrollController,
-                  padding: EdgeInsets.zero,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8, bottom: 6),
-                      child: Center(
-                        child: Container(
-                          width: 36,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.22),
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                    ),
-                    _buildHeader(context),
-                    ValueListenableBuilder<double>(
-                      valueListenable: _extent,
-                      builder: (context, extent, child) =>
-                          Opacity(opacity: _reveal(extent), child: child),
-                      child: _buildExpandedContent(context),
-                    ),
-                  ],
-                ),
-              ),
+        final rack = context.rack;
+        final radius = BorderRadius.vertical(
+          top: Radius.circular(rack ? 8 : AppRadius.sheet),
+        );
+        final panel = DecoratedBox(
+          decoration: BoxDecoration(
+            color: rack
+                ? RackColors.panel
+                : const Color(0xFF0C0C0C).withValues(alpha: 0.66),
+            borderRadius: radius,
+            border: Border(
+              top: BorderSide(color: rack ? RackColors.line : AppColors.hairline),
             ),
           ),
+          child: ValueListenableBuilder<double>(
+            valueListenable: _extent,
+            builder: (context, extent, child) {
+              final feather = _bottomFade * _reveal(extent);
+              return ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (rect) {
+                  final start = rect.height <= 0
+                      ? 1.0
+                      : (1 - feather / rect.height).clamp(0.0, 1.0).toDouble();
+                  return LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: const [Colors.white, Colors.white, Colors.transparent],
+                    stops: [0.0, start, 1.0],
+                  ).createShader(rect);
+                },
+                child: child,
+              );
+            },
+            child: ListView(
+              controller: scrollController,
+              padding: EdgeInsets.zero,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 6),
+                  child: Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                ),
+                _buildHeader(context),
+                ValueListenableBuilder<double>(
+                  valueListenable: _extent,
+                  builder: (context, extent, child) =>
+                      Opacity(opacity: _reveal(extent), child: child),
+                  child: _buildExpandedContent(context),
+                ),
+              ],
+            ),
+          ),
+        );
+        return ClipRRect(
+          borderRadius: radius,
+          child: rack
+              ? panel
+              : BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                  child: panel,
+                ),
         );
       },
     );
@@ -337,6 +346,10 @@ class _PlayerSheetState extends State<PlayerSheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (context.rack) ...[
+            const _RackStatus(),
+            const SizedBox(height: 16),
+          ],
           StreamBuilder<MediaItem?>(
             stream: XtifyAudioHandler.instance.mediaItem,
             builder: (context, snapshot) {
@@ -354,14 +367,17 @@ class _PlayerSheetState extends State<PlayerSheet> {
                   width: side,
                   height: side,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(AppRadius.card + 4),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.7),
-                        blurRadius: 30,
-                        offset: const Offset(0, 14),
-                      ),
-                    ],
+                    borderRadius:
+                        BorderRadius.circular(context.rounded(AppRadius.card + 4)),
+                    boxShadow: context.rack
+                        ? null
+                        : [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.7),
+                              blurRadius: 30,
+                              offset: const Offset(0, 14),
+                            ),
+                          ],
                   ),
                   child: ArtImage(
                     url: url,
@@ -437,12 +453,15 @@ class _PlayerSheetState extends State<PlayerSheet> {
                       thumbColor: Colors.white,
                       thumbGlowColor: Colors.transparent,
                       thumbRadius: 6.0,
-                      barCapShape: BarCapShape.round,
+                      barCapShape:
+                          context.rack ? BarCapShape.square : BarCapShape.round,
                       timeLabelLocation: TimeLabelLocation.below,
-                      timeLabelTextStyle: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
+                      timeLabelTextStyle: context.rack
+                          ? rackTime
+                          : const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
                     ),
                   );
                 },
@@ -454,20 +473,30 @@ class _PlayerSheetState extends State<PlayerSheet> {
           const SizedBox(height: 16),
           const PlayerActionRow(),
           const SizedBox(height: 28),
-          const Row(
+          Row(
             children: [
               Expanded(
-                child: Text(
-                  'Up next',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
-                  ),
-                ),
+                child: context.rack
+                    ? Semantics(
+                        header: true,
+                        label: 'Up next',
+                        excludeSemantics: true,
+                        child: Text(
+                          'UP NEXT',
+                          style: rackLabel(color: RackColors.ink, size: 13),
+                        ),
+                      )
+                    : const Text(
+                        'Up next',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
               ),
-              AutoQueueGear(),
+              const AutoQueueGear(),
             ],
           ),
           const AutoQueueNotice(),
@@ -515,7 +544,7 @@ class _PlayerSheetState extends State<PlayerSheet> {
                         InkWell(
                           onTap: () =>
                               XtifyAudioHandler.instance.skipToQueueItem(i + 1),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(context.rounded(12)),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 6),
                             child: Row(
@@ -585,6 +614,7 @@ class _PlayPauseButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = context.accent;
+    final rack = context.rack;
     return Pressable(
       label: playing ? 'Pause' : 'Play',
       haptic: true,
@@ -604,7 +634,11 @@ class _PlayPauseButton extends StatelessWidget {
           child: Container(
             width: size,
             height: size,
-            decoration: BoxDecoration(color: accent.fill, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: accent.fill,
+              shape: rack ? BoxShape.rectangle : BoxShape.circle,
+              borderRadius: rack ? BorderRadius.circular(RackColors.radius) : null,
+            ),
             child: AnimatedSwitcher(
               duration: AppMotion.scaled(context, AppMotion.fast),
               transitionBuilder: (child, anim) => ScaleTransition(
@@ -638,6 +672,7 @@ class _MiniProgress extends StatelessWidget {
       builder: (context, snap) {
         final pos = snap.data?.inMilliseconds ?? 0;
         final v = total <= 0 ? 0.0 : (pos / total).clamp(0.0, 1.0);
+        if (context.rack) return SegmentMeter(value: v, height: 5);
         return ClipRRect(
           borderRadius: BorderRadius.circular(1.5),
           child: LinearProgressIndicator(
@@ -648,6 +683,43 @@ class _MiniProgress extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _RackStatus extends StatelessWidget {
+  const _RackStatus();
+
+  @override
+  Widget build(BuildContext context) {
+    final h = XtifyAudioHandler.instance;
+    return ExcludeSemantics(
+      child: StreamBuilder<PlaybackState>(
+        stream: h.playbackState,
+        initialData: h.playbackState.valueOrNull,
+        builder: (context, snapshot) {
+          final state = snapshot.data;
+          final playing = state?.playing ?? false;
+          final waiting =
+              state?.processingState == AudioProcessingState.buffering ||
+                  state?.processingState == AudioProcessingState.loading;
+          return Row(
+            children: [
+              Led(lit: playing || waiting),
+              const SizedBox(width: 10),
+              Text(
+                'NOW PLAYING',
+                style: rackLabel(color: RackColors.ink, size: 11),
+              ),
+              const Spacer(),
+              Text(
+                waiting ? 'BUFFERING' : (playing ? 'PLAYING' : 'PAUSED'),
+                style: rackLabel(size: 11),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -804,15 +876,18 @@ class _ModeButton extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              AnimatedContainer(
-                duration: AppMotion.scaled(context, AppMotion.fast),
-                width: 4,
-                height: 4,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: active ? on : Colors.transparent,
+              if (context.rack)
+                Led(lit: active, size: 6)
+              else
+                AnimatedContainer(
+                  duration: AppMotion.scaled(context, AppMotion.fast),
+                  width: 4,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: active ? on : Colors.transparent,
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -836,9 +911,13 @@ class PlayerActionRow extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.symmetric(vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.card.withValues(alpha: 0.6),
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            border: Border.all(color: AppColors.hairline),
+            color: context.rack
+                ? RackColors.panel
+                : AppColors.card.withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(context.rounded(AppRadius.card)),
+            border: Border.all(
+              color: context.rack ? RackColors.line : AppColors.hairline,
+            ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -1077,7 +1156,7 @@ class _ModeTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
             color: AppColors.card.withValues(alpha: 0.6),
-            borderRadius: BorderRadius.circular(AppRadius.card),
+            borderRadius: BorderRadius.circular(context.rounded(AppRadius.card)),
             border: Border.all(
               color: selected ? mark : AppColors.hairline,
               width: selected ? 1.5 : 1,

@@ -270,13 +270,13 @@ class _HeroState extends State<_Hero> {
         imageUrl: mix.imageUrl,
         actions: [
           FilledButton.icon(
-            style: _heroFilled,
+            style: _heroFilled(context),
             onPressed: () => _playAll(context, mix.tracks),
             icon: const Icon(Icons.play_arrow_rounded),
             label: const Text('Play mix'),
           ),
           OutlinedButton(
-            style: _heroOutlined,
+            style: _heroOutlined(context),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -299,7 +299,7 @@ class _HeroState extends State<_Hero> {
         imageUrl: null,
         actions: [
           FilledButton.icon(
-            style: _heroFilled,
+            style: _heroFilled(context),
             onPressed: AppNav.instance.focusSearch,
             icon: const Icon(Icons.search_rounded),
             label: const Text('Search'),
@@ -315,7 +315,7 @@ class _HeroState extends State<_Hero> {
       imageUrl: track.imageUrl,
       actions: [
         FilledButton.icon(
-          style: _heroFilled,
+          style: _heroFilled(context),
           onPressed: () => current != null
               ? _handler.play()
               : playTrackWithFeedback(context, track),
@@ -327,17 +327,21 @@ class _HeroState extends State<_Hero> {
   }
 }
 
-final ButtonStyle _heroFilled = FilledButton.styleFrom(
-  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-  shape: const StadiumBorder(),
-);
+ButtonStyle _heroFilled(BuildContext context) => FilledButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+      shape: context.rack
+          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(4))
+          : const StadiumBorder(),
+    );
 
-final ButtonStyle _heroOutlined = OutlinedButton.styleFrom(
-  foregroundColor: Colors.white,
-  side: const BorderSide(color: Color(0x44FFFFFF)),
-  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-  shape: const StadiumBorder(),
-);
+ButtonStyle _heroOutlined(BuildContext context) => OutlinedButton.styleFrom(
+      foregroundColor: Colors.white,
+      side: const BorderSide(color: Color(0x44FFFFFF)),
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+      shape: context.rack
+          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(4))
+          : const StadiumBorder(),
+    );
 
 class _HeroCard extends StatelessWidget {
   final String eyebrow;
@@ -369,13 +373,18 @@ class _HeroCard extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 210),
         padding: const EdgeInsets.fromLTRB(32, 24, 24, 24),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.hairline),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF2C2C30), Color(0xFF151517)],
+          borderRadius: BorderRadius.circular(context.rounded(20)),
+          border: Border.all(
+            color: context.rack ? RackColors.line : AppColors.hairline,
           ),
+          color: context.rack ? RackColors.panel : null,
+          gradient: context.rack
+              ? null
+              : const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF2C2C30), Color(0xFF151517)],
+                ),
         ),
         child: Row(
           children: [

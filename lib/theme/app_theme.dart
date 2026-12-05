@@ -2,8 +2,10 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import '../desktop/desktop_scope.dart' show isDesktopPlatform;
 import 'accent.dart';
+import 'look.dart';
 
 export 'accent.dart';
+export 'look.dart';
 
 class AppColors {
   static const Color black = Color(0xFF000000);
@@ -60,7 +62,17 @@ class DesktopFadeTransitionsBuilder extends PageTransitionsBuilder {
   }
 }
 
-ThemeData buildAppTheme({AppAccent accent = AppAccent.standard}) {
+ThemeData buildAppTheme({
+  AppAccent accent = AppAccent.standard,
+  AppLook look = AppLook.classic,
+}) {
+  final rack = look == AppLook.rack;
+  final buttonShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(rack ? 4 : 24),
+  );
+  final buttonText = rack
+      ? const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.6)
+      : null;
   final scheme = ColorScheme.dark(
     primary: accent.fill,
     onPrimary: accent.onFill,
@@ -89,9 +101,12 @@ ThemeData buildAppTheme({AppAccent accent = AppAccent.standard}) {
       TargetPlatform.macOS: DesktopFadeTransitionsBuilder(),
     }),
     iconTheme: const IconThemeData(color: Colors.white),
-    dividerColor: AppColors.border,
-    extensions: <ThemeExtension<dynamic>>[XtifyAccentTheme(accent)],
-    appBarTheme: const AppBarTheme(
+    dividerColor: rack ? RackColors.line : AppColors.border,
+    extensions: <ThemeExtension<dynamic>>[
+      XtifyAccentTheme(accent),
+      XtifyLookTheme(look),
+    ],
+    appBarTheme: AppBarTheme(
       backgroundColor: AppColors.black,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -100,21 +115,26 @@ ThemeData buildAppTheme({AppAccent accent = AppAccent.standard}) {
       foregroundColor: Colors.white,
       titleTextStyle: TextStyle(
         color: Colors.white,
-        fontSize: 20,
+        fontSize: rack ? 18 : 20,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.3,
+        letterSpacing: rack ? 0.8 : -0.3,
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: AppColors.black,
+      backgroundColor: rack ? RackColors.panel : AppColors.black,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: accent.soft,
-      indicatorShape: const StadiumBorder(),
+      indicatorColor: rack ? RackColors.bg : accent.soft,
+      indicatorShape: rack
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(RackColors.radius),
+              side: const BorderSide(color: RackColors.edge),
+            )
+          : const StadiumBorder(),
       elevation: 0,
       height: 68,
       labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
-            fontSize: 11,
-            letterSpacing: 0.2,
+            fontSize: rack ? 10.5 : 11,
+            letterSpacing: rack ? 1.0 : 0.2,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w700
                 : FontWeight.w500,
@@ -158,16 +178,18 @@ ThemeData buildAppTheme({AppAccent accent = AppAccent.standard}) {
         foregroundColor: accent.onFill,
         minimumSize: const Size(64, 48),
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: buttonShape,
+        textStyle: buttonText,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: Colors.white,
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: rack ? RackColors.edge : AppColors.border),
         minimumSize: const Size(64, 48),
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: buttonShape,
+        textStyle: buttonText,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -178,15 +200,18 @@ ThemeData buildAppTheme({AppAccent accent = AppAccent.standard}) {
       selectionColor: accent.fill.withValues(alpha: 0.4),
       selectionHandleColor: accent.text,
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: AppColors.surface,
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: rack ? RackColors.panel : AppColors.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(rack ? 8 : AppRadius.sheet),
+        ),
+        side: rack ? const BorderSide(color: RackColors.line) : BorderSide.none,
       ),
       showDragHandle: true,
-      dragHandleColor: Color(0x33FFFFFF),
-      dragHandleSize: Size(40, 4),
+      dragHandleColor: const Color(0x33FFFFFF),
+      dragHandleSize: const Size(40, 4),
     ),
     sliderTheme: const SliderThemeData(
       trackHeight: 3,
@@ -196,20 +221,36 @@ ThemeData buildAppTheme({AppAccent accent = AppAccent.standard}) {
       overlayShape: RoundSliderOverlayShape(overlayRadius: 14),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: AppColors.card,
+      backgroundColor: rack ? RackColors.panel : AppColors.card,
       contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
       actionTextColor: accent.text,
       behavior: SnackBarBehavior.floating,
       width: isDesktopPlatform ? 480 : null,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.hairline),
+        borderRadius: BorderRadius.circular(rack ? 4 : 14),
+        side: BorderSide(color: rack ? RackColors.edge : AppColors.hairline),
       ),
     ),
-    popupMenuTheme: const PopupMenuThemeData(
-      color: AppColors.card,
+    popupMenuTheme: PopupMenuThemeData(
+      color: rack ? RackColors.panel : AppColors.card,
       surfaceTintColor: Colors.transparent,
+      shape: rack
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(RackColors.radius),
+              side: const BorderSide(color: RackColors.line),
+            )
+          : null,
     ),
+    dialogTheme: rack
+        ? DialogThemeData(
+            backgroundColor: RackColors.panel,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(RackColors.radius),
+              side: const BorderSide(color: RackColors.line),
+            ),
+          )
+        : null,
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: accent.text,
       linearTrackColor: const Color(0x33FFFFFF),

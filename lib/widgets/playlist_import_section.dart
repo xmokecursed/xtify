@@ -97,7 +97,7 @@ class _PlaylistImportSectionState extends State<PlaylistImportSection> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: AppColors.card,
-              borderRadius: BorderRadius.circular(AppRadius.card),
+              borderRadius: BorderRadius.circular(context.rounded(AppRadius.card)),
               border: Border.all(color: AppColors.hairline),
             ),
             child: Column(
@@ -134,7 +134,7 @@ class _PlaylistImportSectionState extends State<PlaylistImportSection> {
                     contentPadding:
                         const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(context.rounded(14)),
                       borderSide: BorderSide.none,
                     ),
                   ),
@@ -245,7 +245,7 @@ class _SourceChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
         color: AppColors.highlight,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(context.rounded(20)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -278,7 +278,7 @@ class _JobCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppColors.card,
-          borderRadius: BorderRadius.circular(AppRadius.card),
+          borderRadius: BorderRadius.circular(context.rounded(AppRadius.card)),
           border: Border.all(color: AppColors.hairline),
         ),
         child: ListenableBuilder(
@@ -325,7 +325,7 @@ class _Running extends StatelessWidget {
               height: 40,
               decoration: BoxDecoration(
                 color: AppColors.highlight,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(context.rounded(12)),
               ),
               child: const Icon(Icons.queue_music_rounded, size: 22),
             ),
@@ -498,7 +498,7 @@ class _Stat extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.highlight,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(context.rounded(12)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

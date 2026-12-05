@@ -21,9 +21,9 @@ class SignInAgainBanner extends StatelessWidget {
                     AppSpacing.screen, 8, AppSpacing.screen, 8),
                 child: Material(
                   color: AppColors.card,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(context.rounded(14)),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(context.rounded(14)),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<bool>(
                         builder: (_) => const YoutubeLoginScreen(),
@@ -32,7 +32,7 @@ class SignInAgainBanner extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(context.rounded(14)),
                         border: Border.all(color: AppColors.hairline),
                       ),
                       child: const Row(
@@ -96,14 +96,14 @@ class SignInStrip extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 8),
                 child: Material(
                   color: AppColors.card,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(context.rounded(14)),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(context.rounded(14)),
                     onTap: () => _signIn(context),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(context.rounded(14)),
                         border: Border.all(color: AppColors.hairline),
                       ),
                       child: const Row(

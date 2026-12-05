@@ -36,7 +36,7 @@ class _TasteScreenState extends State<TasteScreen> {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.card,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(context.rounded(14)),
           border: Border.all(color: AppColors.hairline),
         ),
         child: Padding(
@@ -232,7 +232,7 @@ class _Points extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.border,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(context.rounded(999)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

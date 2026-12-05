@@ -79,16 +79,18 @@ class _MoreBadge extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: const SizedBox(
+        child: SizedBox(
           width: 44,
           height: 44,
           child: Center(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: Colors.black54,
-                shape: BoxShape.circle,
+                shape: context.rack ? BoxShape.rectangle : BoxShape.circle,
+                borderRadius:
+                    context.rack ? BorderRadius.circular(RackColors.radius) : null,
               ),
-              child: Padding(
+              child: const Padding(
                 padding: EdgeInsets.all(4),
                 child: Icon(Icons.more_horiz, size: 18, color: Colors.white),
               ),
@@ -160,7 +162,7 @@ class _GridCard extends StatelessWidget {
           onSecondaryTap: () => showTrackOptions(context, track),
           child: Material(
             color: AppColors.card,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(context.rounded(10)),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               hoverColor: AppColors.highlight,

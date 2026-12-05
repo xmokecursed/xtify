@@ -286,7 +286,7 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
     return AnimatedContainer(
       duration: AppMotion.fast,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(context.rounded(16)),
         color: AppColors.card,
         border: Border.all(
           color: _focus.hasFocus
