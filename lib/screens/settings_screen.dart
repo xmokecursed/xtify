@@ -35,11 +35,20 @@ const String _infoAccent =
     'settings.';
 
 const String _infoLook =
-    'Classic is the normal Xtify look. Rack is an experimental look: graphite panels, '
-    'thin lines and small lights, like audio gear. It may have rough edges, and you '
-    'can switch back at any time. Nothing in the app changes except how it looks. '
+    'Classic is the normal Xtify look. Rack, Studio and Glass are experimental looks. '
+    'Rack has graphite panels, thin lines and small lights, like audio gear. '
+    'Studio has square covers, smaller text, grouped lists and a floating player. '
+    'Glass has frosted floating bars over black and rounder shapes. '
+    'They may have rough edges, and you can switch back at any time. Nothing in the '
+    'app changes except how it looks. '
     'Cost: nothing. Only the name of the design is saved, encrypted like your other '
     'settings.';
+
+const String _infoGlass =
+    'Sets how see-through the floating bars and panels are. Clear lets more of the '
+    'picture behind them show through. Tinted is darker and easier to read. '
+    'Cost: nothing. Only how things look changes, and the setting is saved, '
+    'encrypted like your other settings.';
 
 const String _infoAutoQueue =
     'Chooses what Xtify adds when your queue and playlist run out. '
@@ -484,14 +493,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _appearance() {
-    return SettingsGroup(
-      title: 'Appearance',
-      children: [
-        ValueListenableBuilder<AppLook>(
-          valueListenable: _s.look,
-          builder: (context, look, _) => SettingRow(
+    return ValueListenableBuilder<AppLook>(
+      valueListenable: _s.look,
+      builder: (context, look, _) => SettingsGroup(
+        title: 'Appearance',
+        children: [
+          SettingRow(
             title: 'Design',
-            subtitle: 'Classic is the usual look. Rack is experimental.',
+            subtitle:
+                'Classic is the usual look. Rack, Studio and Glass are experimental.',
             info: _infoLook,
             below: OptionPills<AppLook>(
               options: AppLook.values,
@@ -500,20 +510,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPick: (choice) => _remember(_s.setLook(choice)),
             ),
           ),
-        ),
-        ValueListenableBuilder<AppAccent>(
-          valueListenable: _s.accent,
-          builder: (context, accent, _) => SettingRow(
-            title: 'Accent colour',
-            subtitle: 'White keeps Xtify black and white.',
-            info: _infoAccent,
-            below: AccentPicker(
-              selected: accent,
-              onPick: (choice) => _remember(_s.setAccent(choice)),
+          if (look == AppLook.glass)
+            SettingRow(
+              title: 'Glass',
+              subtitle: 'How see-through bars and panels are.',
+              info: _infoGlass,
+              below: Row(
+                children: [
+                  const Text(
+                    'Clear',
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+                  ),
+                  Expanded(
+                    child: ValueListenableBuilder<double>(
+                      valueListenable: _s.glass,
+                      builder: (context, level, _) => Slider(
+                        value: level,
+                        onChanged: (value) => _s.glass.value = value,
+                        onChangeEnd: (value) => _remember(_s.setGlass(value)),
+                      ),
+                    ),
+                  ),
+                  const Text(
+                    'Tinted',
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+                  ),
+                ],
+              ),
+            ),
+          ValueListenableBuilder<AppAccent>(
+            valueListenable: _s.accent,
+            builder: (context, accent, _) => SettingRow(
+              title: 'Accent colour',
+              subtitle: 'White keeps Xtify black and white.',
+              info: _infoAccent,
+              below: AccentPicker(
+                selected: accent,
+                onPick: (choice) => _remember(_s.setAccent(choice)),
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

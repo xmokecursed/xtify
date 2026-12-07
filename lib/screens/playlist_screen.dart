@@ -7,8 +7,10 @@ import '../services/download_service.dart';
 import '../services/playlist_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/download_widgets.dart';
+import '../widgets/media_tile.dart';
 import '../widgets/player_sheet.dart';
 import '../widgets/playlist_sheets.dart';
+import '../widgets/studio.dart';
 import '../widgets/track_row.dart';
 
 class PlaylistScreen extends StatefulWidget {
@@ -117,6 +119,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
         final isDownloads = p.id == PlaylistService.downloadsId;
         final shown = _shown(p.tracks);
         final filtering = _query.trim().isNotEmpty || _sort != _Sort.custom;
+        final studio = context.studio;
 
         Widget row(BuildContext context, Track t, int i, {bool reorder = false}) {
           return Dismissible(
@@ -159,7 +162,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            title: Text(p.title),
+            title: studio && p.tracks.isNotEmpty ? null : Text(p.title),
             actions: [
               if (isDownloads)
                 IconButton(
@@ -205,45 +208,80 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                         children: [
                           if (isDownloads) const DownloadFolderTile(),
                           if (isDownloads) const DownloadQueueSection(),
+                          if (studio)
+                            _StudioPlaylistHeader(
+                              playlist: p,
+                              fallbackIcon: isFavourites
+                                  ? Icons.favorite
+                                  : isDownloads
+                                      ? Icons.download_done
+                                      : Icons.queue_music,
+                            ),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(
                                 AppSpacing.screen, 8, AppSpacing.screen, 12),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: Text(
-                                    p.tracks.length == 1
-                                        ? '1 song'
-                                        : '${p.tracks.length} songs',
-                                    style: const TextStyle(
-                                        fontSize: 13, color: AppColors.textSecondary),
+                                if (!studio)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    child: Text(
+                                      p.tracks.length == 1
+                                          ? '1 song'
+                                          : '${p.tracks.length} songs',
+                                      style: const TextStyle(
+                                          fontSize: 13, color: AppColors.textSecondary),
+                                    ),
                                   ),
-                                ),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: FilledButton.icon(
-                                        onPressed: shown.isEmpty
-                                            ? null
-                                            : () => _play(context, shown),
-                                        icon: const Icon(Icons.play_arrow_rounded),
-                                        label: const Text('Play'),
+                                if (studio)
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: StudioSoftButton(
+                                          icon: Icons.play_arrow_rounded,
+                                          label: 'Play',
+                                          onPressed: shown.isEmpty
+                                              ? null
+                                              : () => _play(context, shown),
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: AppSpacing.gap),
-                                    Expanded(
-                                      child: OutlinedButton.icon(
-                                        onPressed: shown.isEmpty
-                                            ? null
-                                            : () => _play(context, shown, shuffle: true),
-                                        icon: const Icon(Icons.shuffle_rounded),
-                                        label: const Text('Shuffle'),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: StudioSoftButton(
+                                          icon: Icons.shuffle_rounded,
+                                          label: 'Shuffle',
+                                          onPressed: shown.isEmpty
+                                              ? null
+                                              : () => _play(context, shown, shuffle: true),
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
+                                    ],
+                                  )
+                                else
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: FilledButton.icon(
+                                          onPressed: shown.isEmpty
+                                              ? null
+                                              : () => _play(context, shown),
+                                          icon: const Icon(Icons.play_arrow_rounded),
+                                          label: const Text('Play'),
+                                        ),
+                                      ),
+                                      const SizedBox(width: AppSpacing.gap),
+                                      Expanded(
+                                        child: OutlinedButton.icon(
+                                          onPressed: shown.isEmpty
+                                              ? null
+                                              : () => _play(context, shown, shuffle: true),
+                                          icon: const Icon(Icons.shuffle_rounded),
+                                          label: const Text('Shuffle'),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 const SizedBox(height: 12),
                                 if (!isDownloads) ...[
                                   PlaylistDownloadBar(tracks: p.tracks),
@@ -276,7 +314,9 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                                                   },
                                                 ),
                                           filled: true,
-                                          fillColor: AppColors.card,
+                                          fillColor: studio
+                                              ? StudioColors.raised
+                                              : AppColors.card,
                                           contentPadding:
                                               const EdgeInsets.symmetric(vertical: 12),
                                           border: OutlineInputBorder(
@@ -302,7 +342,9 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                                         width: 48,
                                         height: 48,
                                         decoration: BoxDecoration(
-                                          color: AppColors.card,
+                                          color: studio
+                                              ? StudioColors.raised
+                                              : AppColors.card,
                                           borderRadius: BorderRadius.circular(context.rounded(14)),
                                         ),
                                         child: Icon(
@@ -346,6 +388,52 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _StudioPlaylistHeader extends StatelessWidget {
+  final Playlist playlist;
+  final IconData fallbackIcon;
+
+  const _StudioPlaylistHeader({
+    required this.playlist,
+    required this.fallbackIcon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final count = playlist.tracks.length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 4, AppSpacing.screen, 18),
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(
+          children: [
+            ArtImage(
+              url: playlist.imageUrl,
+              size: 200,
+              fallbackIcon: fallbackIcon,
+            ),
+            const SizedBox(height: 16),
+            Semantics(
+              header: true,
+              child: Text(
+                playlist.title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: StudioText.title.copyWith(fontSize: 22),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              count == 1 ? '1 song' : '$count songs',
+              style: StudioText.sub,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

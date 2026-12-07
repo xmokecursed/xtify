@@ -6,6 +6,7 @@ import '../services/audio_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/download_widgets.dart';
 import '../widgets/favourite_button.dart';
+import '../widgets/glass.dart';
 import '../widgets/media_tile.dart';
 import '../widgets/player_sheet.dart';
 import '../widgets/pressable.dart';
@@ -17,14 +18,35 @@ class DesktopPlayerBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.glass) {
+      return const GlassSurface(
+        height: 84,
+        radius: 28,
+        blur: Glass.blurThick,
+        tint: 0.08,
+        padding: EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          children: [
+            Expanded(flex: 3, child: _NowPlayingInfo()),
+            Expanded(flex: 4, child: _CenterControls()),
+            Expanded(flex: 3, child: _RightControls()),
+          ],
+        ),
+      );
+    }
+    final studio = context.studio;
     return Container(
-      height: 92,
+      height: studio ? 88 : 92,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: context.rack ? RackColors.panel : const Color(0xFF080808),
+        color: context.rack
+            ? RackColors.panel
+            : (studio ? StudioColors.card : const Color(0xFF080808)),
         border: Border(
           top: BorderSide(
-            color: context.rack ? RackColors.line : AppColors.hairline,
+            color: context.rack
+                ? RackColors.line
+                : (studio ? StudioColors.separator : AppColors.hairline),
           ),
         ),
       ),
@@ -64,21 +86,23 @@ class _NowPlayingInfo extends StatelessWidget {
           );
         }
         final track = h.currentTrack;
+        final studio = context.studio;
+        final glass = context.glass;
         return Row(
           children: [
             Tooltip(
               message: 'Now playing (N)',
               child: Pressable(
-                focusRadius: 8,
+                focusRadius: glass ? 18 : 8,
                 onTap: AppNav.instance.toggleNowPlaying,
                 child: ArtImage(
                   url: item.artUri?.toString() ?? '',
-                  size: 56,
-                  radius: 8,
+                  size: glass ? 60 : (studio ? 52 : 56),
+                  radius: glass ? 18 : 8,
                 ),
               ),
             ),
-            const SizedBox(width: 14),
+            SizedBox(width: studio ? 12 : 14),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -88,21 +112,25 @@ class _NowPlayingInfo extends StatelessWidget {
                     item.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: studio
+                        ? StudioText.row
+                        : const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                          ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     item.artist ?? 'Unknown Artist',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12.5,
-                    ),
+                    style: studio
+                        ? StudioText.sub
+                        : const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12.5,
+                          ),
                   ),
                 ],
               ),
@@ -247,28 +275,52 @@ class _PlayButton extends StatelessWidget {
     final accent = context.accent;
     final label = playing ? 'Pause (Space)' : 'Play (Space)';
     final rack = context.rack;
+    final studio = context.studio;
+    final glass = context.glass;
+    final glyph = Icon(
+      playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+      key: glass ? ValueKey<bool>(playing) : null,
+      color: studio ? Colors.white : accent.onFill,
+      size: glass ? 30 : (studio ? 38 : 28),
+    );
     return Tooltip(
       message: label,
       excludeFromSemantics: true,
       child: Pressable(
         label: label,
         scale: 0.94,
-        focusRadius: context.rounded(22),
+        focusRadius: context.rounded(glass ? 25 : 22),
         debounce: const Duration(milliseconds: 120),
         onTap: XtifyAudioHandler.instance.togglePlayPause,
         child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: accent.fill,
-            shape: rack ? BoxShape.rectangle : BoxShape.circle,
-            borderRadius: rack ? BorderRadius.circular(RackColors.radius) : null,
-          ),
-          child: Icon(
-            playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            color: accent.onFill,
-            size: 28,
-          ),
+          width: glass ? 50 : 44,
+          height: glass ? 50 : 44,
+          decoration: studio
+              ? null
+              : BoxDecoration(
+                  color: accent.fill,
+                  shape: rack ? BoxShape.rectangle : BoxShape.circle,
+                  borderRadius:
+                      rack ? BorderRadius.circular(RackColors.radius) : null,
+                  boxShadow: glass
+                      ? [
+                          BoxShadow(
+                            color: accent.fill.withValues(alpha: 0.26),
+                            blurRadius: 24,
+                          ),
+                        ]
+                      : null,
+                ),
+          child: glass
+              ? AnimatedSwitcher(
+                  duration: AppMotion.scaled(context, AppMotion.fast),
+                  transitionBuilder: (child, anim) => ScaleTransition(
+                    scale: anim,
+                    child: FadeTransition(opacity: anim, child: child),
+                  ),
+                  child: glyph,
+                )
+              : glyph,
         ),
       ),
     );

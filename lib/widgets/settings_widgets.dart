@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'pressable.dart';
 import 'rack.dart';
+import 'studio.dart';
 
 class SettingsGroup extends StatelessWidget {
   final String title;
@@ -11,6 +13,46 @@ class SettingsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.studio) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 0, AppSpacing.screen, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 7),
+              child: Semantics(
+                header: true,
+                label: title,
+                excludeSemantics: true,
+                child: Text(
+                  title.toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.4,
+                    color: StudioColors.secondary,
+                  ),
+                ),
+              ),
+            ),
+            Material(
+              color: StudioColors.card,
+              clipBehavior: Clip.antiAlias,
+              borderRadius: BorderRadius.circular(StudioColors.radius),
+              child: Column(
+                children: [
+                  for (var i = 0; i < children.length; i++) ...[
+                    if (i > 0) const StudioSeparator(indent: 16),
+                    children[i],
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     if (context.rack) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 0, AppSpacing.screen, 22),
@@ -43,6 +85,7 @@ class SettingsGroup extends StatelessWidget {
         ),
       );
     }
+    final glass = context.glass;
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 0, AppSpacing.screen, 22),
       child: Column(
@@ -51,20 +94,20 @@ class SettingsGroup extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
             child: Text(
-              title.toUpperCase(),
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
+              glass ? title : title.toUpperCase(),
+              style: TextStyle(
+                fontSize: glass ? 14 : 12,
+                fontWeight: glass ? FontWeight.w600 : FontWeight.w700,
+                letterSpacing: glass ? -0.1 : 0.8,
                 color: AppColors.textSecondary,
               ),
             ),
           ),
           Material(
-            color: AppColors.card,
+            color: glass ? const Color(0x0EFFFFFF) : AppColors.card,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(glass ? 26 : 14),
               side: const BorderSide(color: AppColors.hairline),
             ),
             child: Column(
@@ -102,7 +145,9 @@ class InfoTip extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 20),
       textStyle: const TextStyle(fontSize: 13, height: 1.35, color: Colors.white),
       decoration: BoxDecoration(
-        color: rack ? RackColors.panel : AppColors.border,
+        color: rack
+            ? RackColors.panel
+            : (context.studio ? StudioColors.raised : AppColors.border),
         borderRadius: BorderRadius.circular(context.rounded(12)),
         border: Border.all(color: rack ? RackColors.edge : AppColors.hairline),
       ),
@@ -141,10 +186,11 @@ class SettingRow extends StatelessWidget {
     final sub = subtitle;
     final end = trailing;
     final extra = below;
+    final studio = context.studio;
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        padding: EdgeInsets.fromLTRB(16, studio ? 6 : 8, 8, studio ? 6 : 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -159,11 +205,13 @@ class SettingRow extends StatelessWidget {
                           Flexible(
                             child: Text(
                               title,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
+                              style: studio
+                                  ? StudioText.body
+                                  : const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
                             ),
                           ),
                           InfoTip(info),
@@ -174,11 +222,13 @@ class SettingRow extends StatelessWidget {
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Text(
                             sub,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              height: 1.3,
-                              color: AppColors.textSecondary,
-                            ),
+                            style: studio
+                                ? StudioText.sub
+                                : const TextStyle(
+                                    fontSize: 13,
+                                    height: 1.3,
+                                    color: AppColors.textSecondary,
+                                  ),
                           ),
                         ),
                     ],
@@ -245,6 +295,41 @@ class OptionPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lead = leading;
+    if (context.studio) {
+      return Semantics(
+        selected: selected,
+        child: Pressable(
+          onTap: onTap,
+          focusRadius: 18,
+          scale: 0.97,
+          child: AnimatedContainer(
+            duration: AppMotion.scaled(context, AppMotion.fast),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              color: selected ? Colors.white : StudioColors.raised,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (lead != null) ...[lead, const SizedBox(width: 8)],
+                Flexible(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.1,
+                      color: selected ? Colors.black : Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     if (context.rack) {
       return Semantics(
         button: true,

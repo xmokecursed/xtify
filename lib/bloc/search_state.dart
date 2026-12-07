@@ -13,6 +13,7 @@ class SearchLoading extends SearchState {}
 
 class SearchSuccess extends SearchState {
   final List<Track> tracks;
+  final List<AlbumInfo> albums;
   final String query;
   final int limit;
   final bool hasMore;
@@ -23,11 +24,14 @@ class SearchSuccess extends SearchState {
     required this.query,
     required this.limit,
     required this.hasMore,
+    this.albums = const <AlbumInfo>[],
     this.loadingMore = false,
   });
 
-  SearchSuccess copyWith({bool? loadingMore}) => SearchSuccess(
+  SearchSuccess copyWith({bool? loadingMore, List<AlbumInfo>? albums}) =>
+      SearchSuccess(
         tracks: tracks,
+        albums: albums ?? this.albums,
         query: query,
         limit: limit,
         hasMore: hasMore,
@@ -35,7 +39,7 @@ class SearchSuccess extends SearchState {
       );
 
   @override
-  List<Object> get props => [tracks, query, limit, hasMore, loadingMore];
+  List<Object> get props => [tracks, albums, query, limit, hasMore, loadingMore];
 }
 
 class SearchFailure extends SearchState {

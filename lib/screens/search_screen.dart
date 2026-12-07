@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:xtify_app/bloc/search_bloc.dart';
 import 'package:xtify_app/desktop/app_nav.dart';
 import 'package:xtify_app/desktop/desktop_scope.dart';
+import 'package:xtify_app/models/album_model.dart';
 import 'package:xtify_app/models/playlist_model.dart';
+import 'package:xtify_app/screens/album_screen.dart';
 import 'package:xtify_app/screens/playlist_screen.dart';
 import 'package:xtify_app/services/playlist_service.dart';
 import 'package:xtify_app/services/search_history_service.dart';
@@ -11,6 +13,7 @@ import 'package:xtify_app/theme/app_theme.dart';
 import 'package:xtify_app/widgets/layout.dart';
 import 'package:xtify_app/widgets/media_tile.dart';
 import 'package:xtify_app/widgets/offline_banner.dart';
+import 'package:xtify_app/widgets/studio.dart';
 import 'package:xtify_app/widgets/track_row.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -75,11 +78,18 @@ class _SearchScreenState extends State<SearchScreen> {
                   }),
                 )
               else if (state is SearchSuccess) ...[
-                if (PlaylistService.instance.search(state.query).isNotEmpty)
-                  SliverToBoxAdapter(child: _PlaylistResults(query: state.query)),
-                if (state.tracks.isEmpty)
+                if (PlaylistService.instance.search(state.query).isNotEmpty ||
+                    state.albums.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: _ResultShelves(
+                      query: state.query,
+                      albums: state.albums,
+                      songsHeader: state.tracks.isNotEmpty || state.albums.isEmpty,
+                    ),
+                  ),
+                if (state.tracks.isEmpty && state.albums.isEmpty)
                   const SliverToBoxAdapter(child: EmptyHint(text: 'No songs found'))
-                else
+                else if (state.tracks.isNotEmpty)
                   SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, index) =>
@@ -154,7 +164,12 @@ class _LoadMoreFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 16, AppSpacing.screen, 140),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.screen,
+        16,
+        AppSpacing.screen,
+        context.glass ? AppSpacing.floating : 140,
+      ),
       child: Center(
         child: state.loadingMore
             ? const SizedBox(
@@ -178,9 +193,16 @@ class _LoadMoreFooter extends StatelessWidget {
   }
 }
 
-class _PlaylistResults extends StatelessWidget {
+class _ResultShelves extends StatelessWidget {
   final String query;
-  const _PlaylistResults({required this.query});
+  final List<AlbumInfo> albums;
+  final bool songsHeader;
+
+  const _ResultShelves({
+    required this.query,
+    required this.albums,
+    required this.songsHeader,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -188,38 +210,63 @@ class _PlaylistResults extends StatelessWidget {
       valueListenable: PlaylistService.instance.playlists,
       builder: (context, _, _) {
         final matches = PlaylistService.instance.search(query);
-        if (matches.isEmpty) return const SizedBox.shrink();
+        if (matches.isEmpty && albums.isEmpty) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.section),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SectionHeader(title: 'Playlists'),
-              HList(
-                height: 200,
-                itemCount: matches.length,
-                itemBuilder: (context, i) {
-                  final p = matches[i];
-                  return MediaTile(
-                    title: p.title,
-                    subtitle: '${p.tracks.length} songs',
-                    imageUrl: p.imageUrl,
-                    fallbackIcon: p.id == PlaylistService.favouritesId
-                        ? Icons.favorite
-                        : p.id == PlaylistService.downloadsId
-                            ? Icons.download_done
-                            : Icons.queue_music,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => PlaylistScreen(playlistId: p.id),
+              if (matches.isNotEmpty) ...[
+                const SectionHeader(title: 'Playlists'),
+                HList(
+                  height: 200,
+                  itemCount: matches.length,
+                  itemBuilder: (context, i) {
+                    final p = matches[i];
+                    return MediaTile(
+                      title: p.title,
+                      subtitle: '${p.tracks.length} songs',
+                      imageUrl: p.imageUrl,
+                      fallbackIcon: p.id == PlaylistService.favouritesId
+                          ? Icons.favorite
+                          : p.id == PlaylistService.downloadsId
+                              ? Icons.download_done
+                              : Icons.queue_music,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => PlaylistScreen(playlistId: p.id),
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpacing.section),
-              const SectionHeader(title: 'Songs'),
+                    );
+                  },
+                ),
+                const SizedBox(height: AppSpacing.section),
+              ],
+              if (albums.isNotEmpty) ...[
+                const SectionHeader(title: 'Albums'),
+                HList(
+                  height: 200,
+                  itemCount: albums.length,
+                  itemBuilder: (context, i) {
+                    final a = albums[i];
+                    return MediaTile(
+                      title: a.title,
+                      subtitle: a.subtitle,
+                      imageUrl: a.imageUrl,
+                      fallbackIcon: Icons.album_outlined,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => AlbumScreen(album: a),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: AppSpacing.section),
+              ],
+              if (songsHeader) const SectionHeader(title: 'Songs'),
             ],
           ),
         );
@@ -283,15 +330,19 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final studio = context.studio;
+    final glass = context.glass;
     return AnimatedContainer(
       duration: AppMotion.fast,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(context.rounded(16)),
-        color: AppColors.card,
+        borderRadius: BorderRadius.circular(context.rounded(glass ? 28 : 16)),
+        color: glass
+            ? Colors.white.withValues(alpha: _focus.hasFocus ? 0.12 : 0.07)
+            : (studio ? StudioColors.raised : AppColors.card),
         border: Border.all(
           color: _focus.hasFocus
               ? context.accent.text.withValues(alpha: 0.5)
-              : AppColors.hairline,
+              : (studio ? Colors.transparent : AppColors.hairline),
         ),
       ),
       child: TextField(
@@ -300,23 +351,33 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
         onSubmitted: _submit,
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
-          hintText: 'Search for songs or artists',
+          hintText: 'Search for songs, albums or artists',
           hintStyle: const TextStyle(color: AppColors.textSecondary),
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
-          prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textSecondary),
+          prefixIcon: Icon(
+            Icons.search_rounded,
+            size: studio ? 20 : 24,
+            color: AppColors.textSecondary,
+          ),
           suffixIcon: _controller.text.isEmpty
               ? null
               : IconButton(
                   tooltip: 'Clear search',
-                  icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: studio ? 20 : 24,
+                    color: AppColors.textSecondary,
+                  ),
                   onPressed: _clear,
                 ),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: studio ? 12 : 16,
+            vertical: studio ? 14 : 16,
+          ),
         ),
-        style: const TextStyle(color: Colors.white, fontSize: 16),
+        style: TextStyle(color: Colors.white, fontSize: studio ? 15 : 16),
       ),
     );
   }
@@ -331,7 +392,7 @@ class _RecentSearches extends StatelessWidget {
     return ValueListenableBuilder<List<String>>(
       valueListenable: SearchHistoryService.instance.queries,
       builder: (context, list, _) {
-        if (list.isEmpty) return const EmptyHint(text: 'Search for songs and artists.');
+        if (list.isEmpty) return const EmptyHint(text: 'Search for songs, albums and artists.');
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -343,18 +404,39 @@ class _RecentSearches extends StatelessWidget {
               ),
             ),
             for (final q in list)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-                leading: const Icon(Icons.history, color: AppColors.textSecondary),
-                title: Text(q, maxLines: 1, overflow: TextOverflow.ellipsis),
-                trailing: IconButton(
-                  tooltip: 'Remove $q from recent searches',
-                  icon: const Icon(Icons.close, size: 20, color: AppColors.textSecondary),
-                  onPressed: () => SearchHistoryService.instance.remove(q),
+              if (context.studio)
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ListTile(
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+                      leading: const Icon(Icons.history, color: AppColors.textSecondary),
+                      title: Text(q, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      trailing: IconButton(
+                        tooltip: 'Remove $q from recent searches',
+                        icon: const Icon(Icons.close,
+                            size: 20, color: AppColors.textSecondary),
+                        onPressed: () => SearchHistoryService.instance.remove(q),
+                      ),
+                      onTap: () => onPick(q),
+                    ),
+                    const StudioSeparator(indent: AppSpacing.screen + 56),
+                  ],
+                )
+              else
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+                  leading: const Icon(Icons.history, color: AppColors.textSecondary),
+                  title: Text(q, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  trailing: IconButton(
+                    tooltip: 'Remove $q from recent searches',
+                    icon: const Icon(Icons.close, size: 20, color: AppColors.textSecondary),
+                    onPressed: () => SearchHistoryService.instance.remove(q),
+                  ),
+                  onTap: () => onPick(q),
                 ),
-                onTap: () => onPick(q),
-              ),
-            const SizedBox(height: 140),
+            SizedBox(height: context.glass ? AppSpacing.floating : 140),
           ],
         );
       },

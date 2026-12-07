@@ -76,6 +76,26 @@ class _PressableState extends State<Pressable> {
   }
 
   Widget _body(bool calm) {
+    final glass = context.glass;
+    final Widget scaled = glass
+        ? AnimatedScale(
+            scale: _down && !calm ? widget.scale : 1,
+            duration: calm
+                ? Duration.zero
+                : Duration(milliseconds: _down ? 110 : 380),
+            curve: _down ? Curves.easeOutCubic : AppMotion.spring,
+            child: widget.child,
+          )
+        : AnimatedScale(
+            scale: _down && !calm ? widget.scale : 1,
+            duration: calm ? Duration.zero : const Duration(milliseconds: 120),
+            curve: Curves.easeOutCubic,
+            child: AnimatedOpacity(
+              opacity: _down ? 0.85 : 1,
+              duration: calm ? Duration.zero : const Duration(milliseconds: 120),
+              child: widget.child,
+            ),
+          );
     final core = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => _set(true),
@@ -89,19 +109,20 @@ class _PressableState extends State<Pressable> {
               widget.onLongPress!();
             },
       onSecondaryTap: isDesktopPlatform ? widget.onLongPress : null,
-      child: AnimatedScale(
-        scale: _down && !calm ? widget.scale : 1,
-        duration: calm ? Duration.zero : const Duration(milliseconds: 120),
-        curve: Curves.easeOutCubic,
-        child: AnimatedOpacity(
-          opacity: _down ? 0.85 : 1,
-          duration: calm ? Duration.zero : const Duration(milliseconds: 120),
-          child: widget.child,
-        ),
-      ),
+      child: scaled,
     );
     if (!isDesktopPlatform) return core;
     final radius = BorderRadius.circular(widget.focusRadius);
+    final Color? tint =
+        widget.hoverTint && (_hovered || _focused) ? AppColors.highlight : null;
+    final ring = DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: _focused ? Border.all(color: Colors.white, width: 2) : null,
+      ),
+      child: core,
+    );
     return FocusableActionDetector(
       enabled: widget.onTap != null,
       autofocus: widget.autofocus,
@@ -121,22 +142,19 @@ class _PressableState extends State<Pressable> {
           },
         ),
       },
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          color: widget.hoverTint && (_hovered || _focused)
-              ? AppColors.highlight
-              : null,
-        ),
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: _focused ? Border.all(color: Colors.white, width: 2) : null,
-          ),
-          child: core,
-        ),
-      ),
+      child: glass
+          ? AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                color: tint ?? Colors.transparent,
+              ),
+              child: ring,
+            )
+          : DecoratedBox(
+              decoration: BoxDecoration(borderRadius: radius, color: tint),
+              child: ring,
+            ),
     );
   }
 }

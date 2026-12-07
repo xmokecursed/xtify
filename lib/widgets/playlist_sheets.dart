@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass.dart';
 import '../models/playlist_model.dart';
 import '../models/track_model.dart';
 import '../screens/queue_screen.dart';
@@ -91,7 +92,7 @@ Future<void> showAddToPlaylistSheet(BuildContext context, Track track) async {
     return;
   }
 
-  await showModalBottomSheet<void>(
+  await showGlassSheet<void>(
     context: context,
     isScrollControlled: true,
     builder: (sheetContext) {
@@ -163,7 +164,7 @@ Future<void> showTrackOptions(BuildContext context, Track track,
     {VoidCallback? onNotInterested}) {
   final messenger = ScaffoldMessenger.of(context);
   final notInterested = onNotInterested;
-  return showModalBottomSheet<void>(
+  return showGlassSheet<void>(
     context: context,
     isScrollControlled: true, 
     builder: (sheetContext) {

@@ -182,7 +182,9 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ),
-          const SliverToBoxAdapter(child: SizedBox(height: 120)),
+          SliverToBoxAdapter(
+            child: SizedBox(height: context.glass ? AppSpacing.floating : 120),
+          ),
         ],
         ),
       ),
@@ -295,7 +297,7 @@ class _HeroState extends State<_Hero> {
         key: const ValueKey('hero-welcome'),
         eyebrow: 'WELCOME',
         title: 'Find something to play',
-        subtitle: 'Press Ctrl+K to search for songs and artists',
+        subtitle: 'Press Ctrl+K to search for songs, albums and artists',
         imageUrl: null,
         actions: [
           FilledButton.icon(
@@ -327,20 +329,26 @@ class _HeroState extends State<_Hero> {
   }
 }
 
+OutlinedBorder _heroShape(BuildContext context) {
+  if (context.rack) {
+    return RoundedRectangleBorder(borderRadius: BorderRadius.circular(4));
+  }
+  if (context.studio) {
+    return RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
+  }
+  return const StadiumBorder();
+}
+
 ButtonStyle _heroFilled(BuildContext context) => FilledButton.styleFrom(
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-      shape: context.rack
-          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(4))
-          : const StadiumBorder(),
+      shape: _heroShape(context),
     );
 
 ButtonStyle _heroOutlined(BuildContext context) => OutlinedButton.styleFrom(
       foregroundColor: Colors.white,
       side: const BorderSide(color: Color(0x44FFFFFF)),
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-      shape: context.rack
-          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(4))
-          : const StadiumBorder(),
+      shape: _heroShape(context),
     );
 
 class _HeroCard extends StatelessWidget {
@@ -362,6 +370,7 @@ class _HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final art = imageUrl;
+    final studio = context.studio;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.screen,
@@ -374,11 +383,15 @@ class _HeroCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(32, 24, 24, 24),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(context.rounded(20)),
-          border: Border.all(
-            color: context.rack ? RackColors.line : AppColors.hairline,
-          ),
-          color: context.rack ? RackColors.panel : null,
-          gradient: context.rack
+          border: studio
+              ? null
+              : Border.all(
+                  color: context.rack ? RackColors.line : AppColors.hairline,
+                ),
+          color: context.rack
+              ? RackColors.panel
+              : (studio ? StudioColors.card : null),
+          gradient: context.rack || studio
               ? null
               : const LinearGradient(
                   begin: Alignment.topLeft,
@@ -395,11 +408,11 @@ class _HeroCard extends StatelessWidget {
                 children: [
                   Text(
                     eyebrow,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.4,
+                      fontSize: studio ? 11.5 : 12,
+                      fontWeight: studio ? FontWeight.w600 : FontWeight.w800,
+                      letterSpacing: studio ? 0.8 : 1.4,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -407,12 +420,12 @@ class _HeroCard extends StatelessWidget {
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Colors.white,
-                      fontSize: 30,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -1,
-                      height: 1.05,
+                      fontSize: studio ? 26 : 30,
+                      fontWeight: studio ? FontWeight.w700 : FontWeight.w900,
+                      letterSpacing: studio ? -0.6 : -1,
+                      height: studio ? 1.1 : 1.05,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -420,10 +433,10 @@ class _HeroCard extends StatelessWidget {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                      fontSize: studio ? 14 : 15,
+                      fontWeight: studio ? FontWeight.w500 : FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 18),

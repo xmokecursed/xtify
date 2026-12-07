@@ -40,8 +40,11 @@ class ArtImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final corner =
-        circular && !context.rack ? size / 2 : context.rounded(radius);
+    final corner = context.studio
+        ? (radius == 0 ? 0.0 : studioArtRadius(size))
+        : circular && !context.rack
+            ? size / 2
+            : context.rounded(radius);
     return ClipRRect(
       borderRadius: BorderRadius.circular(corner),
       child: Container(
@@ -110,12 +113,26 @@ class MediaTile extends StatelessWidget {
     this.onPlay,
   });
 
+  TextStyle _titleStyle(BuildContext context) => context.studio
+      ? StudioText.tile
+      : const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.1,
+          color: Colors.white,
+        );
+
+  TextStyle _subtitleStyle(BuildContext context) => context.studio
+      ? StudioText.sub
+      : const TextStyle(fontSize: 12, color: AppColors.textSecondary);
+
   Widget _wide(BuildContext outer) {
-    final centred = circular && !outer.rack;
+    final centred = circular && !outer.rack && !outer.studio;
     final align = centred ? CrossAxisAlignment.center : CrossAxisAlignment.start;
     final textAlign = centred ? TextAlign.center : TextAlign.start;
+    final side = outer.studio ? size * 1.1 : size;
     return SizedBox(
-      width: size + 24,
+      width: side + 24,
       child: HoverBuilder(
         builder: (context, hovered) => Pressable(
           onTap: onTap,
@@ -133,7 +150,7 @@ class MediaTile extends StatelessWidget {
                   children: [
                     ArtImage(
                       url: imageUrl,
-                      size: size,
+                      size: side,
                       circular: circular,
                       fallbackIcon: fallbackIcon,
                     ),
@@ -187,36 +204,28 @@ class MediaTile extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: outer.studio ? 8 : 10),
                 SizedBox(
-                  width: size,
+                  width: side,
                   child: Text(
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: textAlign,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.1,
-                      color: Colors.white,
-                    ),
+                    style: _titleStyle(outer),
                   ),
                 ),
                 if (subtitle != null && subtitle!.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(top: 3),
+                    padding: EdgeInsets.only(top: outer.studio ? 2 : 3),
                     child: SizedBox(
-                      width: size,
+                      width: side,
                       child: Text(
                         subtitle!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: textAlign,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: _subtitleStyle(outer),
                       ),
                     ),
                   ),
@@ -231,11 +240,12 @@ class MediaTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (DesktopScope.isWide(context)) return _wide(context);
-    final centred = circular && !context.rack;
+    final centred = circular && !context.rack && !context.studio;
     final align = centred ? CrossAxisAlignment.center : CrossAxisAlignment.start;
     final textAlign = centred ? TextAlign.center : TextAlign.start;
+    final side = context.studio ? size * 1.1 : size;
     return SizedBox(
-      width: size,
+      width: side,
       child: Pressable(
         onTap: onTap,
         onLongPress: onLongPress,
@@ -247,40 +257,35 @@ class MediaTile extends StatelessWidget {
               children: [
                 ArtImage(
                   url: imageUrl,
-                  size: size,
+                  size: side,
                   circular: circular,
                   fallbackIcon: fallbackIcon,
                 ),
                 if (badge != null) Positioned(right: 0, bottom: 0, child: badge!),
               ],
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: context.studio ? 8 : 10),
             SizedBox(
-              width: size,
+              width: side,
               child: Text(
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: textAlign,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.1,
-                  color: Colors.white,
-                ),
+                style: _titleStyle(context),
               ),
             ),
             if (subtitle != null && subtitle!.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 3),
+                padding: EdgeInsets.only(top: context.studio ? 2 : 3),
                 child: SizedBox(
-                  width: size,
+                  width: side,
                   child: Text(
                     subtitle!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: textAlign,
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    style: _subtitleStyle(context),
                   ),
                 ),
               ),

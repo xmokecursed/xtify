@@ -20,6 +20,16 @@ class LoadMoreResults extends SearchEvent {
   const LoadMoreResults();
 }
 
+class AlbumsLoaded extends SearchEvent {
+  final String query;
+  final List<AlbumInfo> albums;
+
+  const AlbumsLoaded(this.query, this.albums);
+
+  @override
+  List<Object> get props => [query, albums];
+}
+
 class ClearSearch extends SearchEvent {
   const ClearSearch();
 

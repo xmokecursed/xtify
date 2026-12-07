@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:rxdart/rxdart.dart';
+import '../models/album_model.dart';
 import '../models/track_model.dart';
 import '../services/audio_url_resolver.dart';
 import '../services/youtube_catalog.dart';
@@ -14,6 +16,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   static const int _firstLimit = 20;
   static const int _step = 20;
   static const int _maxLimit = 50;
+  static const Duration _albumGrace = Duration(milliseconds: 900);
 
   SearchBloc() : super(SearchInitial()) {
     on<SearchTracks>(
@@ -21,6 +24,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       transformer: (events, mapper) => events.switchMap(mapper),
     );
     on<LoadMoreResults>(_onLoadMore);
+    on<AlbumsLoaded>(_onAlbumsLoaded);
     on<ClearSearch>(_onClearSearch);
   }
 
@@ -34,13 +38,23 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
 
     emit(SearchLoading());
     try {
+      final albumsFuture = YouTubeCatalog.albums(query);
       final tracks = await YouTubeCatalog.search(query, limit: _firstLimit);
+      final albums = await albumsFuture
+          .then<List<AlbumInfo>?>((found) => found)
+          .timeout(_albumGrace, onTimeout: () => null);
       emit(SearchSuccess(
         tracks: tracks,
+        albums: albums ?? const <AlbumInfo>[],
         query: query,
         limit: _firstLimit,
         hasMore: tracks.isNotEmpty,
       ));
+      if (albums == null) {
+        unawaited(albumsFuture.then((found) {
+          if (!isClosed && found.isNotEmpty) add(AlbumsLoaded(query, found));
+        }));
+      }
       var first = true;
       for (final t in tracks.where((t) => t.isPlayable).take(3)) {
         AudioUrlResolver.prefetch(t.id, ytDlpFallback: first);
@@ -73,6 +87,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       final gotNew = merged.length > current.tracks.length;
       emit(SearchSuccess(
         tracks: merged,
+        albums: latest.albums,
         query: current.query,
         limit: newLimit,
         hasMore: gotNew && newLimit < _maxLimit,
@@ -83,6 +98,12 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         emit(latest.copyWith(loadingMore: false));
       }
     }
+  }
+
+  void _onAlbumsLoaded(AlbumsLoaded event, Emitter<SearchState> emit) {
+    final current = state;
+    if (current is! SearchSuccess || current.query != event.query) return;
+    emit(current.copyWith(albums: event.albums));
   }
 
   void _onClearSearch(ClearSearch event, Emitter<SearchState> emit) {

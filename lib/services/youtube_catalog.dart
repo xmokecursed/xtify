@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../models/album_model.dart';
 import '../models/track_model.dart';
 import 'artist_credit.dart';
 import 'youtube_api.dart';
@@ -34,6 +35,10 @@ class YouTubeCatalog {
   static const String _videoFilter = 'EgIQAQ%3D%3D';
   static const String _songFilter = 'EgWKAQIIAWoMEA4QChADEAQQCRAF';
   static const String _artistFilter = 'EgWKAQIgAWoMEA4QChADEAQQCRAF';
+  static const String _albumFilter = 'EgWKAQIYAWoMEA4QChADEAQQCRAF';
+  static const Set<String> _albumKinds = <String>{'album', 'ep', 'single'};
+  static const int _albumsKept = 24;
+  static const Duration _albumsLife = Duration(minutes: 15);
   static const int _maxPages = 4;
   static const int _keepPagers = 12;
   static const Duration _pagerLife = Duration(minutes: 10);
@@ -46,7 +51,14 @@ class YouTubeCatalog {
     caseSensitive: false,
   );
 
+  static final RegExp _yearRe = RegExp(r'^\d{4}$');
+  static final RegExp _coverSizeRe = RegExp(r'=w\d+-h\d+');
+
   static final Map<String, _Pager> _pagers = <String, _Pager>{};
+  static final Map<String, ({DateTime at, List<AlbumInfo> albums})> _albumCache =
+      <String, ({DateTime at, List<AlbumInfo> albums})>{};
+  static final Map<String, Future<List<AlbumInfo>>> _albumRuns =
+      <String, Future<List<AlbumInfo>>>{};
 
   static String _norm(String s) =>
       s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), '');
@@ -359,6 +371,139 @@ class YouTubeCatalog {
     final error = failure;
     if (out.isEmpty && !answered && error != null) throw error;
     return out.length > limit ? out.sublist(0, limit) : out;
+  }
+
+  static Future<List<AlbumInfo>> albums(String query, {int limit = 12}) async {
+    final q = query.trim();
+    if (q.isEmpty) return const <AlbumInfo>[];
+    final key = q.toLowerCase();
+    final now = DateTime.now();
+    _albumCache.removeWhere((_, v) => now.difference(v.at) > _albumsLife);
+    final kept = _albumCache[key];
+    if (kept != null) return kept.albums;
+    final running = _albumRuns[key];
+    if (running != null) return running;
+    final job = _albumSearch(q, limit);
+    _albumRuns[key] = job;
+    try {
+      final found = await job;
+      if (found.isNotEmpty) {
+        _albumCache[key] = (at: now, albums: found);
+        while (_albumCache.length > _albumsKept) {
+          _albumCache.remove(_albumCache.keys.first);
+        }
+      }
+      return found;
+    } finally {
+      _albumRuns.remove(key);
+    }
+  }
+
+  static Future<List<AlbumInfo>> _albumSearch(String q, int limit) async {
+    try {
+      final data = await YouTubeApi.post(
+        'search',
+        <String, Object?>{'query': q, 'params': _albumFilter},
+        surface: YouTubeSurface.music,
+      );
+      return _albumRows(data, limit);
+    } catch (e) {
+      debugPrint('YouTube Music: album search for "$q" failed: $e');
+      return const <AlbumInfo>[];
+    }
+  }
+
+  static Future<List<Track>> albumTracks(AlbumInfo album) async {
+    if (!album.id.startsWith('MPRE')) return const <Track>[];
+    final data = await YouTubeApi.post(
+      'browse',
+      <String, Object?>{'browseId': album.id},
+      surface: YouTubeSurface.music,
+    );
+    final out = <Track>[];
+    final seen = <String>{};
+    for (final r in YtJson.all(data, 'musicResponsiveListItemRenderer')) {
+      final id = _videoIdIn(r);
+      if (!_idRe.hasMatch(id) || !seen.add(id)) continue;
+      final title = _plain(_flex(r, 0)).trim();
+      if (title.isEmpty) continue;
+      final runs = <Map<String, dynamic>>[];
+      for (var i = 1; i < 4; i++) {
+        runs.addAll(_flex(r, i));
+      }
+      final meta = _meta(runs);
+      final credit = _credit(runs).artist;
+      final fixed = _fixedSeconds(r);
+      final seconds = fixed > 0 ? fixed : meta.seconds;
+      out.add(Track.fromJson(<String, dynamic>{
+        'id': id,
+        'title': title,
+        'artist': credit.isNotEmpty ? credit : album.artist,
+        'album': album.title,
+        'duration': seconds > 0 ? seconds : null,
+        'isExplicit': _explicit(r),
+      }));
+    }
+    return out;
+  }
+
+  static List<AlbumInfo> _albumRows(Map<String, dynamic> data, int limit) {
+    final out = <AlbumInfo>[];
+    final seen = <String>{};
+    for (final r in YtJson.all(data, 'musicResponsiveListItemRenderer')) {
+      final id = YtJson.browseId(r);
+      if (!id.startsWith('MPRE') || !seen.add(id)) continue;
+      final title = _plain(_flex(r, 0)).trim();
+      if (title.isEmpty) continue;
+      final runs = _flex(r, 1);
+      var kind = 'Album';
+      var year = '';
+      for (var i = 0; i < runs.length; i++) {
+        final t = YtJson.str(runs[i]['text']).trim();
+        if (i == 0 && _albumKinds.contains(t.toLowerCase())) kind = t;
+        if (_yearRe.hasMatch(t)) year = t;
+      }
+      var artist = _credit(runs).artist;
+      if (artist.isEmpty) artist = _afterFirstDot(runs);
+      if (_yearRe.hasMatch(artist)) artist = '';
+      out.add(AlbumInfo(
+        id: id,
+        title: title,
+        artist: artist,
+        year: year,
+        kind: kind,
+        imageUrl: _cover(r, 400),
+      ));
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+
+  static String _afterFirstDot(List<Map<String, dynamic>> runs) {
+    final b = StringBuffer();
+    var dots = 0;
+    for (final r in runs) {
+      final t = YtJson.str(r['text']);
+      if (t.trim() == '•') {
+        dots++;
+        if (dots > 1) break;
+        continue;
+      }
+      if (dots == 1) b.write(t);
+    }
+    return b.toString().trim();
+  }
+
+  static String _cover(Map<String, dynamic> r, int px) {
+    final renderer = YtJson.map(YtJson.map(r['thumbnail'])?['musicThumbnailRenderer']);
+    final thumbs = YtJson.list(YtJson.map(renderer?['thumbnail'])?['thumbnails']);
+    var url = '';
+    for (final t in thumbs) {
+      final u = YtJson.str(YtJson.map(t)?['url']);
+      if (u.isNotEmpty) url = u;
+    }
+    if (url.isEmpty || !url.contains('googleusercontent.com')) return url;
+    return url.replaceFirst(_coverSizeRe, '=w$px-h$px');
   }
 
   static Future<List<({String artist, String name})>> trending({int limit = 16}) async {

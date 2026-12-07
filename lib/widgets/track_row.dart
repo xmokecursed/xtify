@@ -12,6 +12,7 @@ import 'media_tile.dart';
 import 'play_helper.dart';
 import 'playlist_sheets.dart';
 import 'rack.dart';
+import 'studio.dart';
 
 class TrackRow extends StatelessWidget {
   final Track track;
@@ -53,17 +54,23 @@ class TrackRow extends StatelessWidget {
     final wide = DesktopScope.isWide(context);
     final hasEnd = showFavourite || showDownload || showMore || trailing != null;
     final rack = context.rack;
+    final studio = context.studio;
+    final glass = context.glass;
     final title = Text(
       track.title,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
-        color: current && !rack ? context.accent.text : Colors.white,
-      ),
+      style: studio
+          ? StudioText.row
+              .copyWith(color: current ? context.accent.text : Colors.white)
+          : TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: current && !rack ? context.accent.text : Colors.white,
+            ),
     );
     final tile = InkWell(
+      borderRadius: glass ? BorderRadius.circular(20) : null,
       hoverColor: wide ? AppColors.highlight : null,
       onTap: playableNow(track)
           ? (onTap ?? () => playTrackWithFeedback(context, track, searchedFor: searchedFor))
@@ -71,15 +78,19 @@ class TrackRow extends StatelessWidget {
       onLongPress: () => showTrackOptions(context, track),
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          wide ? 12 : AppSpacing.screen,
-          8,
-          wide ? 12 : (hasEnd ? 6 : AppSpacing.screen),
-          8,
+          wide ? 12 : (glass ? AppSpacing.screen - 10 : AppSpacing.screen),
+          studio ? 6 : 8,
+          wide
+              ? 12
+              : (hasEnd
+                  ? (glass ? 4 : 6)
+                  : (glass ? AppSpacing.screen - 10 : AppSpacing.screen)),
+          studio ? 6 : 8,
         ),
         child: Row(
           children: [
             _RowArt(url: track.imageUrl, current: current),
-            const SizedBox(width: AppSpacing.gap),
+            SizedBox(width: studio ? 12 : AppSpacing.gap),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,15 +105,17 @@ class TrackRow extends StatelessWidget {
                     )
                   else
                     title,
-                  const SizedBox(height: 3),
+                  SizedBox(height: studio ? 2 : 3),
                   Text(
                     track.artist.isEmpty
                         ? track.duration
                         : '${track.artist} · ${track.duration}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 13, color: AppColors.textSecondary),
+                    style: studio
+                        ? StudioText.sub
+                        : const TextStyle(
+                            fontSize: 13, color: AppColors.textSecondary),
                   ),
                 ],
               ),
@@ -123,6 +136,28 @@ class TrackRow extends StatelessWidget {
     );
     final row = Semantics(selected: current ? true : null, child: tile);
     if (!wide) {
+      if (studio) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            row,
+            const StudioSeparator(indent: AppSpacing.screen + 46 + 12),
+          ],
+        );
+      }
+      if (glass) {
+        return AnimatedContainer(
+          duration: AppMotion.fast,
+          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+          decoration: BoxDecoration(
+            color: current
+                ? Colors.white.withValues(alpha: 0.09)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: row,
+        );
+      }
       if (!rack) return row;
       return DecoratedBox(
         decoration: const BoxDecoration(
@@ -153,6 +188,28 @@ class TrackRow extends StatelessWidget {
                   clipBehavior: Clip.antiAlias,
                   child: row,
                 )
+              : studio
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                      clipBehavior: Clip.antiAlias,
+                      child: row,
+                    ),
+                    const StudioSeparator(indent: 12 + 46 + 12),
+                  ],
+                )
+              : glass
+              ? Material(
+                  color: current
+                      ? Colors.white.withValues(alpha: 0.1)
+                      : Colors.white.withValues(alpha: 0.045),
+                  borderRadius: BorderRadius.circular(18),
+                  clipBehavior: Clip.antiAlias,
+                  child: row,
+                )
               : Material(
                   color: AppColors.card,
                   borderRadius: BorderRadius.circular(12),
@@ -173,20 +230,25 @@ class _RowArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final studio = context.studio;
+    final art = context.glass ? 14.0 : 8.0;
+    final size = studio ? 46.0 : 54.0;
     return Stack(
       children: [
-        ArtImage(url: url, size: 54, radius: 8),
+        ArtImage(url: url, size: size, radius: art),
         if (current)
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: const Color(0x8C000000),
-                borderRadius: BorderRadius.circular(context.rounded(8)),
+                borderRadius: BorderRadius.circular(
+                  studio ? studioArtRadius(size) : context.rounded(art),
+                ),
               ),
               child: Center(
                 child: Icon(
                   Icons.equalizer_rounded,
-                  size: 26,
+                  size: studio ? 22 : 26,
                   color: context.accent.text,
                 ),
               ),

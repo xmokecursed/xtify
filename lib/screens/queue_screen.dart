@@ -42,7 +42,9 @@ class QueueScreen extends StatelessWidget {
                         ? 'Your queue is empty. Use "Play next" or "Add to queue" on any song.\n'
                             'After the queue, playback continues with the playlist or automatic picks.'
                         : 'After the queue, playback continues with the playlist or automatic picks.',
-                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                    style: context.studio
+                        ? StudioText.sub.copyWith(height: 1.35)
+                        : const TextStyle(fontSize: 13, color: AppColors.textSecondary),
                   ),
                 ),
                 itemBuilder: (context, i) {
@@ -50,15 +52,20 @@ class QueueScreen extends StatelessWidget {
                   return ListTile(
                     key: ValueKey('q-${t.id}'),
                     contentPadding: const EdgeInsets.only(left: AppSpacing.screen, right: 4),
-                    leading: ArtImage(url: t.imageUrl, size: 48, radius: 8),
+                    leading: ArtImage(
+                        url: t.imageUrl, size: context.studio ? 46 : 48, radius: 8),
                     title: Text(t.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                        style: context.studio
+                            ? StudioText.row
+                            : const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                     subtitle: Text(t.artist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                        style: context.studio
+                            ? StudioText.sub
+                            : const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
                     onTap: () => handler.playQueueItem(i),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -100,16 +107,20 @@ class _NowPlaying extends StatelessWidget {
       stream: XtifyAudioHandler.instance.mediaItem,
       builder: (context, _) {
         final t = XtifyAudioHandler.instance.currentTrack;
+        final studio = context.studio;
+        final heading = studio
+            ? StudioText.title.copyWith(fontSize: 17)
+            : const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(AppSpacing.screen, 8, AppSpacing.screen, 4),
-              child: Text('Now playing',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary)),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                  AppSpacing.screen, studio ? 12 : 8, AppSpacing.screen, 4),
+              child: Text('Now playing', style: heading),
             ),
             if (t == null)
               const Padding(
@@ -121,28 +132,29 @@ class _NowPlaying extends StatelessWidget {
               ListTile(
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-                leading: ArtImage(url: t.imageUrl, size: 52, radius: 8),
+                leading: ArtImage(url: t.imageUrl, size: studio ? 46 : 52, radius: 8),
                 title: Text(t.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                    style: studio
+                        ? StudioText.row
+                        : const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                 subtitle: Text(t.artist,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                    style: studio
+                        ? StudioText.sub
+                        : const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
                 trailing: Icon(
                   Icons.graphic_eq,
                   color: context.accent.text,
                   semanticLabel: 'Playing now',
                 ),
               ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(AppSpacing.screen, 12, AppSpacing.screen, 4),
-              child: Text('Next in queue',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary)),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                  AppSpacing.screen, studio ? 16 : 12, AppSpacing.screen, 4),
+              child: Text('Next in queue', style: heading),
             ),
           ],
         );

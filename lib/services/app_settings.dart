@@ -17,12 +17,14 @@ class AppSettings {
   static const String _recsKey = 'set_taste_recs';
   static const String _accentKey = 'set_accent';
   static const String _lookKey = 'set_look';
+  static const String _glassKey = 'set_glass';
 
   static const int _historyMin = 5;
   static const int _historyMax = 1000;
   static const int defaultHistory = 30;
   static const int defaultMixCount = 15;
   static const int defaultMixSongs = 50;
+  static const double defaultGlass = 0.55;
 
   static const List<int> historyChoices = [10, 20, 30, 50, 100, 200];
   static const List<int> mixCountChoices = [3, 6, 10, 15, 20, 30];
@@ -39,6 +41,7 @@ class AppSettings {
 
   final ValueNotifier<AppAccent> accent = ValueNotifier<AppAccent>(AppAccent.standard);
   final ValueNotifier<AppLook> look = ValueNotifier<AppLook>(AppLook.classic);
+  final ValueNotifier<double> glass = ValueNotifier<double>(defaultGlass);
 
   bool _historySizeKnown = false;
 
@@ -53,6 +56,10 @@ class AppSettings {
       recommendations.value = prefs.getBool(_recsKey) ?? true;
       accent.value = AppAccent.byId(prefs.getString(_accentKey));
       look.value = AppLook.byId(prefs.getString(_lookKey));
+      final savedGlass = double.tryParse(prefs.getString(_glassKey) ?? '');
+      if (savedGlass != null && savedGlass.isFinite) {
+        glass.value = savedGlass.clamp(0.0, 1.0).toDouble();
+      }
       mixCount.value = _number(prefs, _mixCountKey, defaultMixCount, 1, 50);
       mixSongs.value = _number(prefs, _mixSongsKey, defaultMixSongs, 5, 200);
       historySize.value =
@@ -97,6 +104,18 @@ class AppSettings {
       return await (await SecurePrefs.getInstance()).setString(_accentKey, choice.id);
     } catch (e) {
       debugPrint('settings: could not save $_accentKey: $e');
+      return false;
+    }
+  }
+
+  Future<bool> setGlass(double level) async {
+    final value = level.isFinite ? level.clamp(0.0, 1.0).toDouble() : defaultGlass;
+    glass.value = value;
+    try {
+      return await (await SecurePrefs.getInstance())
+          .setString(_glassKey, value.toStringAsFixed(2));
+    } catch (e) {
+      debugPrint('settings: could not save $_glassKey: $e');
       return false;
     }
   }

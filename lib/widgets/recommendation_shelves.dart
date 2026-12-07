@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+import 'glass.dart';
 
 import '../desktop/app_nav.dart';
 import '../screens/discover_artist_screen.dart';
@@ -115,7 +116,7 @@ class _RecommendationShelvesState extends State<RecommendationShelves> {
 
   Future<void> _artistMenu(BuildContext context, RecArtist artist) {
     final messenger = ScaffoldMessenger.of(context);
-    return showModalBottomSheet<void>(
+    return showGlassSheet<void>(
       context: context,
       builder: (sheetContext) => SafeArea(
         child: SingleChildScrollView(

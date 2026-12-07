@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'glass.dart';
 import '../models/track_model.dart';
 import '../screens/playlist_screen.dart';
 import '../services/download_service.dart';
@@ -761,7 +762,7 @@ Future<void> showDownloadFolderSheet(BuildContext context) {
     ));
   }
 
-  return showModalBottomSheet<void>(
+  return showGlassSheet<void>(
     context: context,
     builder: (sheetContext) => SafeArea(
       child: SingleChildScrollView(

@@ -2,6 +2,28 @@
 All notable changes to **Xtify** are recorded here, newest first.
 ---
 
+## 4.4.0 - 2026-12-07
+
+**Feature** - Albums in search
+
+- Search now shows an Albums row above the songs. It works with an album name or an artist name.
+- Tap an album to open its page with the cover, the artist, the year and every song on it.
+- Play or shuffle the whole album, or tap any song to start from there.
+- Save as playlist puts the album in your Library, and the download bar saves the whole album for offline.
+- Songs are found as before, and the search box now says that it finds albums too.
+- If albums cannot be loaded, search keeps working as usual.
+
+## 4.3.0 - 2026-12-07
+
+**Feature** - Experimental Studio and Glass designs (optional)
+
+- Two new choices under Settings, Appearance, Design: Studio and Glass. Classic is still the normal Xtify look and stays the default, and Rack is unchanged.
+- Studio is a calm look with square covers, smaller text, grouped lists and thin separators. Library shows your playlists and artists as lists, Settings are grouped into rounded cards, and on Windows the sidebar shows names when the window is wide.
+- Glass is a frosted look: black pages with see-through floating bars and panels and rounder shapes. On the phone a floating bottom bar and a small player sit above the lists, and the player opens as a full page you can drag down to close. On Windows the sidebar, search, player bar and now playing panel float over the page. A Glass slider in Settings sets how see-through the panels are.
+- Menus, dialogs, sheets and notices follow the chosen design, on Android and Windows.
+- Studio and Glass are experimental and may have rough edges. Switch back to Classic or Rack at any time and everything looks as before.
+- Only the name of the design and the Glass level are saved, encrypted like your other settings. An older version simply shows the Classic look.
+
 ## 4.2.0 - 2026-12-05
 
 **Feature** - Experimental Rack design (optional)

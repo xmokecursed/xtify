@@ -39,6 +39,7 @@ import 'package:xtify_app/services/taste_service.dart';
 import 'package:xtify_app/services/update_service.dart' show UpdateService;
 import 'package:xtify_app/services/vault.dart';
 import 'package:xtify_app/theme/app_theme.dart';
+import 'package:xtify_app/widgets/glass.dart';
 import 'package:xtify_app/widgets/player_sheet.dart';
 import 'package:xtify_app/widgets/signin_banner.dart';
 import 'package:xtify_app/widgets/storage_banner.dart';
@@ -64,6 +65,42 @@ Future<void> _step(String what, FutureOr<void> Function() run) async {
   } catch (e, stack) {
     debugPrint('startup: $what failed, going on without it: $e\n$stack');
   }
+}
+
+bool _edgeToEdge = false;
+
+void _syncSystemBars() {
+  if (isDesktopPlatform) return;
+  if (AppSettings.instance.look.value == AppLook.glass) {
+    _edgeToEdge = true;
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarIconBrightness: Brightness.light,
+      systemNavigationBarContrastEnforced: false,
+    ));
+  } else if (_edgeToEdge) {
+    _edgeToEdge = false;
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.manual,
+      overlays: SystemUiOverlay.values,
+    );
+  }
+}
+
+void _redrawAfterFirstFrame() {
+  final binding = WidgetsBinding.instance;
+  binding.waitUntilFirstFrameRasterized.then((_) {
+    for (final delay in const [40, 250, 900]) {
+      Future<void>.delayed(
+        Duration(milliseconds: delay),
+        binding.scheduleForcedFrame,
+      );
+    }
+  });
 }
 
 Future<void> _start() async {
@@ -111,7 +148,12 @@ Future<void> _start() async {
   debugPrint('startup: interface');
   if (isDesktopPlatform) await WindowChrome.instance.init();
   if (kReleaseMode) ErrorWidget.builder = (details) => const _FailedPart();
+  _syncSystemBars();
+  AppSettings.instance.look.addListener(_syncSystemBars);
   runApp(const XtifyApp());
+  if (isDesktopPlatform && AppSettings.instance.look.value == AppLook.glass) {
+    _redrawAfterFirstFrame();
+  }
   debugPrint('startup: ready');
   UpdateService.instance.start();
   if (isDesktopPlatform) DiscordPresenceService.instance.watch();
@@ -273,6 +315,8 @@ class _MobileHomeState extends State<_MobileHome>
   );
   late final Animation<double> _fade =
       CurvedAnimation(parent: _fadeCtl, curve: AppMotion.curve);
+  late final Animation<double> _settle = Tween<double>(begin: 0.985, end: 1)
+      .animate(CurvedAnimation(parent: _fadeCtl, curve: AppMotion.spring));
 
   @override
   void initState() {
@@ -292,6 +336,24 @@ class _MobileHomeState extends State<_MobileHome>
     HomeScreen(),
     SearchScreen(),
     LibraryScreen(),
+  ];
+
+  static const List<DockDestination> _destinations = [
+    DockDestination(
+      icon: Icons.home_outlined,
+      selectedIcon: Icons.home_rounded,
+      label: 'Home',
+    ),
+    DockDestination(
+      icon: Icons.search_rounded,
+      selectedIcon: Icons.search_rounded,
+      label: 'Search',
+    ),
+    DockDestination(
+      icon: Icons.library_music_outlined,
+      selectedIcon: Icons.library_music_rounded,
+      label: 'Library',
+    ),
   ];
 
   void _onTabChanged() {
@@ -317,8 +379,57 @@ class _MobileHomeState extends State<_MobileHome>
     AppNav.instance.tab.value = AppNav.homeTab;
   }
 
+  Widget _glassHome(BuildContext context) {
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 80;
+    return PopScope(
+      canPop: _selectedIndex == AppNav.homeTab,
+      onPopInvokedWithResult: _onBack,
+      child: Scaffold(
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: SafeArea(
+                bottom: false,
+                child: Column(
+                  children: [
+                    const SignInAgainBanner(),
+                    const UpdateBanner(),
+                    const StorageBanner(),
+                    Expanded(
+                      child: FadeTransition(
+                        opacity: _fade,
+                        child: ScaleTransition(
+                          scale: _settle,
+                          child: IndexedStack(
+                            index: _selectedIndex,
+                            children: _widgetOptions,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _FloatingBars(
+                index: _selectedIndex,
+                hidden: keyboardOpen,
+                onSelected: _onItemTapped,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (context.glass) return _glassHome(context);
     return ValueListenableBuilder<bool>(
       valueListenable: _playerOpen,
       builder: (context, open, child) => PopScope(
@@ -358,7 +469,11 @@ class _MobileHomeState extends State<_MobileHome>
           decoration: BoxDecoration(
             border: Border(
               top: BorderSide(
-                color: context.rack ? RackColors.line : AppColors.hairline,
+                color: context.rack
+                    ? RackColors.line
+                    : (context.studio
+                        ? StudioColors.separator
+                        : AppColors.hairline),
               ),
             ),
           ),
@@ -385,6 +500,60 @@ class _MobileHomeState extends State<_MobileHome>
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _FloatingBars extends StatelessWidget {
+  final int index;
+  final bool hidden;
+  final ValueChanged<int> onSelected;
+
+  const _FloatingBars({
+    required this.index,
+    required this.hidden,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.paddingOf(context).bottom;
+    return AnimatedSlide(
+      offset: hidden ? const Offset(0, 1.2) : Offset.zero,
+      duration: AppMotion.scaled(context, AppMotion.medium),
+      curve: AppMotion.curve,
+      child: Stack(
+        children: [
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00000000), Color(0xF2000000)],
+                    stops: [0, 0.62],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(16, 36, 16, (inset > 10 ? inset : 10) + 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const MiniPlayer(),
+                GlassDock(
+                  destinations: _MobileHomeState._destinations,
+                  index: index,
+                  onSelected: onSelected,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
