@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'app_settings.dart';
+import 'artist_credit.dart';
 import 'secure_prefs.dart';
 import '../models/track_model.dart';
 
@@ -70,7 +71,16 @@ class HistoryService {
         stats.add(ArtistEntry.fromJson(json.decode(s) as Map<String, dynamic>));
       } catch (_) {}
     }
-    artists.value = _sorted(stats);
+    final folded = _fold(stats);
+    artists.value = folded.list;
+    if (folded.changed) {
+      try {
+        await prefs.setStringList(
+          _artistKey,
+          folded.list.map((a) => json.encode(a.toJson())).toList(),
+        );
+      } catch (_) {}
+    }
   }
 
   static List<ArtistEntry> _sorted(List<ArtistEntry> list) {
@@ -82,14 +92,86 @@ class HistoryService {
     return copy;
   }
 
+  static final RegExp _noise = RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true);
+
+  static String _id(String name) {
+    final id = name.toLowerCase().replaceAll(_noise, '');
+    return id.isEmpty ? name.trim().toLowerCase() : id;
+  }
+
+  static final Map<String, List<String>> _credited = <String, List<String>>{};
+
+  static List<String> creditedTo(Track t) {
+    final key = '${t.artist}\u0001${t.title}';
+    final known = _credited[key];
+    if (known != null) return known;
+    final leads = ArtistCredit.leads(t.artist, title: t.title);
+    final raw = t.artist.trim();
+    final names = List<String>.unmodifiable(
+      leads.isNotEmpty ? leads : (raw.isEmpty ? const <String>[] : <String>[raw]),
+    );
+    if (_credited.length >= 2000) _credited.clear();
+    _credited[key] = names;
+    return names;
+  }
+
+  static bool isBy(Track t, String artist) {
+    final id = _id(artist);
+    if (id.isEmpty) return false;
+    if (t.artist.trim().toLowerCase() == artist.trim().toLowerCase()) return true;
+    return creditedTo(t).any((n) => _id(n) == id);
+  }
+
+  static ({List<ArtistEntry> list, bool changed}) _fold(List<ArtistEntry> stored) {
+    final merged = <String, ArtistEntry>{};
+    final plain = <String>{};
+    final loose = <ArtistEntry>[];
+    var changed = false;
+    for (final e in stored) {
+      final names = ArtistCredit.parse(e.name).main;
+      if (names.isEmpty) {
+        loose.add(e);
+        continue;
+      }
+      final alone = names.length == 1 && _id(names.first) == _id(e.name);
+      if (!alone) changed = true;
+      for (final n in names) {
+        final id = _id(n);
+        final have = merged[id];
+        if (have == null) {
+          merged[id] = ArtistEntry(
+            name: alone ? e.name : n,
+            plays: e.plays,
+            lastPlayedMs: e.lastPlayedMs,
+            imageUrl: e.imageUrl,
+          );
+          if (alone) plain.add(id);
+          continue;
+        }
+        changed = true;
+        final newer = e.lastPlayedMs > have.lastPlayedMs;
+        final picture = newer
+            ? (e.imageUrl.isNotEmpty ? e.imageUrl : have.imageUrl)
+            : (have.imageUrl.isNotEmpty ? have.imageUrl : e.imageUrl);
+        final own = alone && plain.add(id);
+        merged[id] = ArtistEntry(
+          name: own ? e.name : have.name,
+          plays: have.plays + e.plays,
+          lastPlayedMs: newer ? e.lastPlayedMs : have.lastPlayedMs,
+          imageUrl: picture,
+        );
+      }
+    }
+    return (list: _sorted([...merged.values, ...loose]), changed: changed);
+  }
+
   Future<void> add(Track t) async {
     final list = [t, ...tracks.value.where((x) => x.id != t.id)];
     final cap = _capFor(tracks.value.length);
     if (list.length > cap) list.removeRange(cap, list.length);
     tracks.value = list;
 
-    final name = t.artist.trim();
-    if (name.isNotEmpty) _countArtist(name, t.imageUrl);
+    _countArtists(creditedTo(t), t.imageUrl);
 
     await _persist();
   }
@@ -129,8 +211,7 @@ class HistoryService {
     final list = [...tracks.value];
     list.insert(index.clamp(0, list.length), t);
     tracks.value = list;
-    final name = t.artist.trim();
-    if (name.isNotEmpty) _countArtist(name, t.imageUrl);
+    _countArtists(creditedTo(t), t.imageUrl);
     await _persist();
   }
 
@@ -140,11 +221,11 @@ class HistoryService {
     final t = tracks.value[i];
     tracks.value = [...tracks.value]..removeAt(i);
 
-    final name = t.artist.trim().toLowerCase();
-    if (name.isNotEmpty) {
+    final ids = {for (final n in creditedTo(t)) _id(n)};
+    if (ids.isNotEmpty) {
       final list = <ArtistEntry>[];
       for (final a in artists.value) {
-        if (a.name.toLowerCase() != name) {
+        if (!ids.contains(_id(a.name))) {
           list.add(a);
         } else if (a.plays > 1) {
           list.add(ArtistEntry(
@@ -160,20 +241,24 @@ class HistoryService {
     await _persist();
   }
 
-  void _countArtist(String name, String imageUrl) {
+  void _countArtists(List<String> names, String imageUrl) {
+    if (names.isEmpty) return;
     final now = DateTime.now().millisecondsSinceEpoch;
     final list = [...artists.value];
-    final i = list.indexWhere((a) => a.name.toLowerCase() == name.toLowerCase());
-    if (i >= 0) {
-      final a = list[i];
-      list[i] = ArtistEntry(
-        name: a.name,
-        plays: a.plays + 1,
-        lastPlayedMs: now,
-        imageUrl: imageUrl.isNotEmpty ? imageUrl : a.imageUrl,
-      );
-    } else {
-      list.add(ArtistEntry(name: name, plays: 1, lastPlayedMs: now, imageUrl: imageUrl));
+    for (final name in names) {
+      final id = _id(name);
+      final i = list.indexWhere((a) => _id(a.name) == id);
+      if (i >= 0) {
+        final a = list[i];
+        list[i] = ArtistEntry(
+          name: a.name,
+          plays: a.plays + 1,
+          lastPlayedMs: now,
+          imageUrl: imageUrl.isNotEmpty ? imageUrl : a.imageUrl,
+        );
+      } else {
+        list.add(ArtistEntry(name: name, plays: 1, lastPlayedMs: now, imageUrl: imageUrl));
+      }
     }
     var sorted = _sorted(list);
     if (sorted.length > _maxArtists) sorted = sorted.sublist(0, _maxArtists);

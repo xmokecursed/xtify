@@ -33,7 +33,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
   @override
   Widget build(BuildContext context) {
     final played = HistoryService.instance.tracks.value
-        .where((t) => t.artist.toLowerCase() == widget.name.toLowerCase())
+        .where((t) => HistoryService.isBy(t, widget.name))
         .toList();
 
     return Scaffold(

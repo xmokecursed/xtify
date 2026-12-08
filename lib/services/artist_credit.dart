@@ -39,6 +39,17 @@ class ArtistCredit {
 
   static ArtistCredit of(Track t) => parse(t.artist, title: t.title);
 
+  static List<String> leads(String artist, {String title = ''}) {
+    final credit = parse(artist, title: title);
+    final featured = {for (final g in _titleGuests(title)) norm(g)};
+    if (featured.isEmpty) return credit.main;
+    final kept = [
+      for (final name in credit.main)
+        if (!featured.contains(norm(name))) name,
+    ];
+    return kept.isEmpty ? credit.main : kept;
+  }
+
   static ArtistCredit parse(String artist, {String title = ''}) {
     var text = artist.replaceAll(RegExp(r'\s+'), ' ').trim();
     text = text.replaceAll(RegExp(r'\s*-\s*topic$', caseSensitive: false), '').trim();

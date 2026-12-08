@@ -210,12 +210,9 @@ class ArtistMixService {
     await _save();
   }
 
-  List<Track> _played(String artist) {
-    final k = _k(artist);
-    return HistoryService.instance.tracks.value
-        .where((t) => _k(t.artist) == k || _k(t.artist).contains(k))
-        .toList();
-  }
+  List<Track> _played(String artist) => HistoryService.instance.tracks.value
+      .where((t) => HistoryService.isBy(t, artist))
+      .toList();
 
   Future<ArtistMix?> _build(ArtistEntry a) async {
     final target = AppSettings.instance.mixSongs.value;

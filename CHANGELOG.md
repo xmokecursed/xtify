@@ -2,6 +2,16 @@
 All notable changes to **Xtify** are recorded here, newest first.
 ---
 
+## 4.4.1 - 2026-12-08
+
+**Fix** - Songs with featured artists in your Library
+
+- A song listed as "X ft. Y" now counts for X under Artists in your Library. It no longer makes an entry of its own, and the featured artist does not get one either.
+- A song listed as "Y ft. X" counts for Y, because Y is the main artist. A song by two main artists, like "X & Y", counts for both.
+- Entries you already have, like "X ft. Y", are merged into X when the app opens. Their plays and last played time are kept.
+- The artist page and the artist mixes use the same rule, so the page for X lists the songs you played as "X ft. Y".
+- Nothing else is changed. Your history, playlists and settings stay as they are, and older versions can still read the same data.
+
 ## 4.4.0 - 2026-12-07
 
 **Feature** - Albums in search
