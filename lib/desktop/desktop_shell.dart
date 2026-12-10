@@ -704,7 +704,7 @@ class _GlassTopBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: ConstrainedBox(
